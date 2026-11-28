@@ -18,8 +18,8 @@ WELCOME_TEXT = (
 GOODBYE_TEXT = "**{name}** właśnie zdezerterował!"
 
 FONTS_DIR = Path(__file__).with_name("fonts")
-CARD_W, CARD_H = 1000, 450
-AVATAR = 200
+CARD_W, CARD_H = 1000, 500
+AVATAR = 230
 
 
 def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
@@ -58,7 +58,7 @@ def render_card(avatar_png: bytes, line1: str, line2: str) -> bytes:
     mask = mask.resize((AVATAR, AVATAR), Image.LANCZOS)
 
     ring = 8
-    cx, top = CARD_W // 2, 40
+    cx, top = CARD_W // 2, 48
     ring_box = [cx - AVATAR // 2 - ring, top - ring, cx + AVATAR // 2 + ring, top + AVATAR + ring]
     glow = Image.new("RGBA", card.size, (0, 0, 0, 0))
     ImageDraw.Draw(glow).ellipse([b + d for b, d in zip(ring_box, (-6, -6, 6, 6))], fill=ACCENT + (90,))
@@ -67,11 +67,11 @@ def render_card(avatar_png: bytes, line1: str, line2: str) -> bytes:
     draw.ellipse(ring_box, fill=ACCENT)
     card.paste(av, (cx - AVATAR // 2, top), mask)
 
-    f1 = _fit(draw, line1, 44, True, CARD_W - 80)
-    f2 = _font(30)
-    y1 = top + AVATAR + ring + 34
+    f1 = _fit(draw, line1, 48, True, CARD_W - 80)
+    f2 = _font(32)
+    y1 = top + AVATAR + ring + 36
     draw.text((cx, y1), line1, font=f1, fill=(255, 255, 255), anchor="mt")
-    draw.text((cx, y1 + 62), line2, font=f2, fill=(170, 170, 178), anchor="mt")
+    draw.text((cx, y1 + 68), line2, font=f2, fill=(170, 170, 178), anchor="mt")
 
     out = io.BytesIO()
     card.save(out, format="PNG", optimize=True)
@@ -92,8 +92,12 @@ async def welcome_payload(member: discord.Member) -> dict:
         f"{member.display_name} dołączył(a) do serwera",
         f"Członek #{count}",
     )
+    # Obrazek w embedzie (jak MEE6): mniejszy i z odstępem od lewej krawędzi.
+    embed = discord.Embed(color=discord.Color.from_rgb(*ACCENT))
+    embed.set_image(url="attachment://powitanie.png")
     return {
         "content": WELCOME_TEXT.format(mention=member.mention),
+        "embed": embed,
         "file": discord.File(io.BytesIO(png), filename="powitanie.png"),
         "allowed_mentions": discord.AllowedMentions(users=True, roles=False, everyone=False),
     }
