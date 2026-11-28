@@ -185,10 +185,16 @@ def _rr() -> dict:
 @app_commands.command(name="reakcja-rola", description="Kliknięcie reakcji pod wiadomością daje rolę")
 @app_commands.describe(wiadomosc="Link do wiadomości (PPM → Kopiuj link do wiadomości)",
                        emoji="Emoji reakcji, np. ✅ albo emoji z serwera",
-                       rola="Rola, którą dostanie osoba klikająca reakcję")
+                       rola="Rola, którą dostanie osoba klikająca reakcję",
+                       znika="Tak = reakcja użytkownika od razu znika (zostaje tylko bota); "
+                             "kolejne kliknięcie zabiera rolę")
+@app_commands.choices(znika=[app_commands.Choice(name="Tak – reakcja znika", value=1),
+                             app_commands.Choice(name="Nie – reakcja zostaje (domyślnie)", value=0)])
 @app_commands.default_permissions(manage_roles=True)
 @app_commands.guild_only()
-async def reakcja_rola(interaction: discord.Interaction, wiadomosc: str, emoji: str, rola: discord.Role):
+async def reakcja_rola(interaction: discord.Interaction, wiadomosc: str, emoji: str, rola: discord.Role,
+                       znika: app_commands.Choice[int] | None = None):
+    clear = bool(znika and znika.value)
     await interaction.response.defer(ephemeral=True, thinking=True)
     me = interaction.guild.me
     if rola.is_default() or rola.managed:
@@ -201,6 +207,9 @@ async def reakcja_rola(interaction: discord.Interaction, wiadomosc: str, emoji: 
     if isinstance(interaction.user, discord.Member) and rola >= interaction.user.top_role \
             and interaction.user != interaction.guild.owner:
         raise ValueError("Nie możesz przypisać roli wyższej lub równej twojej najwyższej roli.")
+    if clear and not me.guild_permissions.manage_messages:
+        raise ValueError("Do opcji „znika” bot potrzebuje uprawnienia **Zarządzanie wiadomościami** "
+                         "(żeby usuwać reakcje użytkowników).")
 
     msg = await resolve_message(interaction, wiadomosc)
     try:
@@ -211,11 +220,12 @@ async def reakcja_rola(interaction: discord.Interaction, wiadomosc: str, emoji: 
             from None
 
     _rr().setdefault(str(msg.id), {})[emoji_key(partial)] = {"role": rola.id, "emoji": str(partial),
-                                                             "guild": interaction.guild_id}
+                                                             "guild": interaction.guild_id, "clear": clear}
     save_state(get_state())
+    how = ("Reakcja użytkownika od razu znika; kolejne kliknięcie zabiera rolę." if clear
+           else "Odkliknięcie zabiera rolę.")
     await interaction.followup.send(
-        f"✅ Kto kliknie {partial} pod {msg.jump_url}, dostanie rolę {rola.mention}. "
-        f"Odkliknięcie zabiera rolę.", ephemeral=True)
+        f"✅ Kto kliknie {partial} pod {msg.jump_url}, dostanie rolę {rola.mention}. {how}", ephemeral=True)
 
 
 @app_commands.command(name="usun-reakcja-rola", description="Usuń rolę przypisaną do reakcji")
@@ -248,7 +258,8 @@ async def reakcje(interaction: discord.Interaction):
     for msg_id, entries in _rr().items():
         for e in entries.values():
             if e.get("guild", interaction.guild_id) == interaction.guild_id:
-                lines.append(f"{e['emoji']} → <@&{e['role']}> (wiadomość `{msg_id}`)")
+                lines.append(f"{e['emoji']} → <@&{e['role']}> (wiadomość `{msg_id}`)"
+                             + (" · znika" if e.get("clear") else ""))
     text = "\n".join(lines) or "Brak ustawionych ról za reakcje."
     await interaction.response.send_message(text[:2000], ephemeral=True,
                                             allowed_mentions=discord.AllowedMentions.none())
@@ -266,6 +277,9 @@ async def handle_reaction(client: discord.Client, payload: discord.RawReactionAc
     entry = _rr().get(str(payload.message_id), {}).get(emoji_key(payload.emoji))
     if not entry:
         return
+    clear = entry.get("clear", False)
+    if clear and not add:
+        return  # to bot usunął reakcję użytkownika – nic nie zmieniamy
     guild = client.get_guild(payload.guild_id)
     if guild is None:
         return
@@ -282,8 +296,22 @@ async def handle_reaction(client: discord.Client, payload: discord.RawReactionAc
                 return
     if member.bot:
         return
+    if clear:
+        # usuń reakcję użytkownika, żeby została tylko reakcja bota
+        channel = guild.get_channel_or_thread(payload.channel_id)
+        if channel is not None:
+            try:
+                await channel.get_partial_message(payload.message_id).remove_reaction(payload.emoji, member)
+            except discord.HTTPException as e:
+                log.error("Nie mogę usunąć reakcji (potrzebne Zarządzanie wiadomościami): %s", e)
     try:
-        if add and role not in member.roles:
+        if clear:
+            # tryb przełącznika: klik daje rolę, kolejny klik ją zabiera
+            if role in member.roles:
+                await member.remove_roles(role, reason="Rola za reakcję (ponowne kliknięcie)")
+            else:
+                await member.add_roles(role, reason="Rola za reakcję")
+        elif add and role not in member.roles:
             await member.add_roles(role, reason="Rola za reakcję")
         elif not add and role in member.roles:
             await member.remove_roles(role, reason="Rola za reakcję (odkliknięto)")

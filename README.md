@@ -84,7 +84,7 @@ Harmonogram GitHub Actions bywa zawodny. Bot z `bot.py` może co 5 minut sam uru
 |---|---|
 | `/embed nazwa treść [kolor] [obrazek] [stopka] [kanał]` | wysyła embed; `nazwa` to pogrubiony napis na górze, w `treść` nowa linia to `\n`. Bez opcji otwiera okienko z wielolinijkowym polem treści |
 | `/edytuj-embed wiadomosc` | poprawia embed wysłany wcześniej przez bota (pola są wypełnione obecną treścią) |
-| `/reakcja-rola wiadomosc emoji rola` | bot dodaje reakcję pod wiadomością; kto ją kliknie, dostaje rolę, kto odkliknie – traci |
+| `/reakcja-rola wiadomosc emoji rola [znika]` | bot dodaje reakcję pod wiadomością; kto ją kliknie, dostaje rolę, kto odkliknie – traci. Z `znika: Tak` reakcja użytkownika od razu znika (zostaje tylko bota), a kolejne kliknięcie zabiera rolę (wymaga uprawnienia Zarządzanie wiadomościami) |
 | `/usun-reakcja-rola wiadomosc emoji` | wyłącza rolę dla danej reakcji |
 | `/reakcje` | lista ustawionych ról za reakcje |
 
