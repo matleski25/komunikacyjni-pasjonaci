@@ -44,8 +44,6 @@ def render_card(avatar_png: bytes, line1: str, line2: str) -> bytes:
     """Karta jak u MEE6: okrągły avatar z żółtą obwódką i dwie linie tekstu."""
     card = Image.new("RGB", (CARD_W, CARD_H), (12, 12, 14))
     draw = ImageDraw.Draw(card)
-    # subtelny żółty pasek u dołu
-    draw.rectangle([0, CARD_H - 8, CARD_W, CARD_H], fill=ACCENT)
 
     # avatar w kółku
     try:
