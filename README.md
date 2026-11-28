@@ -68,6 +68,24 @@ Konfiguracja:
 
 Teksty zmienisz w `welcome.py` (`WELCOME_TEXT`, `GOODBYE_TEXT`).
 
+## Własne embedy i role za reakcje
+
+| Komenda | Co robi |
+|---|---|
+| `/embed [kanal]` | otwiera okienko: tytuł, treść, kolor (HEX, domyślnie `FFDB00`), obrazek, stopka – bot wysyła embed |
+| `/edytuj-embed wiadomosc` | poprawia embed wysłany wcześniej przez bota (pola są wypełnione obecną treścią) |
+| `/reakcja-rola wiadomosc emoji rola` | bot dodaje reakcję pod wiadomością; kto ją kliknie, dostaje rolę, kto odkliknie – traci |
+| `/usun-reakcja-rola wiadomosc emoji` | wyłącza rolę dla danej reakcji |
+| `/reakcje` | lista ustawionych ról za reakcje |
+
+`wiadomosc` to link: PPM na wiadomość → **Kopiuj link do wiadomości**. Pod jedną wiadomością może być kilka reakcji z różnymi rolami.
+
+Wymagania dla ról za reakcje:
+- bot musi mieć uprawnienia **Zarządzanie rolami**, **Dodawanie reakcji** i **Czytanie historii wiadomości**,
+- w Ustawieniach serwera → Role rola bota musi być **wyżej** niż role, które ma nadawać.
+
+Ustawienia ról za reakcje są zapisane w `state.json` na serwerze bota – nie usuwaj tego pliku.
+
 ## B. Bot z komendami (slash)
 
 | Komenda | Co robi |

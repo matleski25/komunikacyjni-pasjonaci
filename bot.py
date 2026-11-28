@@ -14,6 +14,7 @@ from discord import app_commands
 from discord.ext import commands, tasks
 from dotenv import load_dotenv
 
+import custom
 import scraper
 import welcome
 from embeds import BOT_NAME, build_embeds
@@ -66,7 +67,9 @@ class KomunikacyjniBot(commands.Bot):
 
     async def setup_hook(self):
         self.http_session = aiohttp.ClientSession(trust_env=True)
-        for cmd in (ustaw_powitania, ustaw_pozegnania, test_powitania, test_pozegnania):
+        custom.get_state = lambda: self.state
+        custom.save_state = save_state
+        for cmd in (ustaw_powitania, ustaw_pozegnania, test_powitania, test_pozegnania, *custom.COMMANDS):
             self.tree.add_command(cmd)
         if NEWS_ENABLED:
             for cmd in (ostatnie, komunikat, ustaw_kanal, sprawdz, diagnoza):
@@ -77,7 +80,7 @@ class KomunikacyjniBot(commands.Bot):
             self.checker.change_interval(minutes=CHECK_MINUTES)
             self.checker.start()
         else:
-            log.info("Komunikaty ZTM wyłączone (NEWS_ENABLED=false) – działają tylko powitania i pożegnania")
+            log.info("Komunikaty ZTM wyłączone (NEWS_ENABLED=false) – działają powitania, embedy i role za reakcje")
 
     async def close(self):
         if self.http_session:
@@ -127,6 +130,12 @@ class KomunikacyjniBot(commands.Bot):
             await ch.send(**await welcome.welcome_payload(member))
         except discord.HTTPException as e:
             log.error("Nie udało się wysłać powitania na %s: %s", ch, e)
+
+    async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent):
+        await custom.handle_reaction(self, payload, add=True)
+
+    async def on_raw_reaction_remove(self, payload: discord.RawReactionActionEvent):
+        await custom.handle_reaction(self, payload, add=False)
 
     async def on_member_remove(self, member: discord.Member):
         # kanał pożegnań, a jeśli nieustawiony – ten sam co powitania
@@ -310,13 +319,16 @@ async def test_pozegnania(interaction: discord.Interaction):
 async def on_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
     """Każdy błąd komendy kończy się odpowiedzią, a nie wiecznym „bot myśli…”."""
     cause = getattr(error, "original", error)
-    if isinstance(cause, scraper.FetchError):
+    if isinstance(cause, ValueError):
+        msg = f"⚠️ {cause}"
+    elif isinstance(cause, scraper.FetchError):
         msg = f"⚠️ Nie udało się pobrać komunikatu: {cause}"
     elif isinstance(error, app_commands.MissingPermissions):
         msg = "⛔ Nie masz uprawnień do tej komendy."
     else:
         msg = f"⚠️ Wystąpił błąd: `{type(cause).__name__}: {cause}`"
-    log.error("Błąd komendy /%s: %r", interaction.command.name if interaction.command else "?", cause,
+    if not isinstance(cause, ValueError):
+        log.error("Błąd komendy /%s: %r", interaction.command.name if interaction.command else "?", cause,
               exc_info=cause)
     try:
         if interaction.response.is_done():
