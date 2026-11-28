@@ -116,6 +116,10 @@ async def run_check(session: aiohttp.ClientSession) -> int:
         log.info("Pierwsze uruchomienie – zapamiętano %d komunikatów, nic nie wysłano", len(items))
         return 0
 
+    if not WEBHOOK_URL:
+        log.warning("Brak DISCORD_WEBHOOK_URL – nic nie wysyłam (nowe komunikaty poczekają na webhook)")
+        return 0
+
     posted = 0
     for it in reversed(items):  # od najstarszych
         is_new = it.id not in seen
