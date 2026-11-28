@@ -2,7 +2,8 @@ name: Komunikaty ZTM
 
 on:
   schedule:
-    - cron: "*/5 * * * *"   # co 5 minut (GitHub potrafi opóźnić start o kilka–kilkanaście minut)
+    # co 5 minut, poza "okrągłymi" minutami (:00, :05…), które GitHub przy dużym ruchu często pomija
+    - cron: "3-58/5 * * * *"
   workflow_dispatch:
     inputs:
       numer:
