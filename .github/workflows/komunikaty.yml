@@ -1,0 +1,57 @@
+name: Komunikaty ZTM
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # co 5 minut (GitHub potrafi opóźnić start o kilka–kilkanaście minut)
+  workflow_dispatch:
+    inputs:
+      numer:
+        description: "Numer komunikatu do wysłania, np. 3784 (puste = sprawdź nowe)"
+        required: false
+
+permissions:
+  contents: write   # zapis state.json (lista wysłanych komunikatów)
+
+concurrency:
+  group: komunikaty
+  cancel-in-progress: false
+
+jobs:
+  sprawdz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalacja bibliotek
+        run: pip install -r requirements.txt
+
+      - name: Sprawdź i wyślij komunikaty
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PING_ROLE_ID: ${{ vars.PING_ROLE_ID }}
+          POST_UPDATES: ${{ vars.POST_UPDATES || 'true' }}
+          AVATAR_URL: ${{ vars.AVATAR_URL }}
+          NUMER: ${{ inputs.numer }}
+        run: |
+          if [ -n "$NUMER" ]; then
+            python webhook_run.py --numer "$NUMER"
+          else
+            python webhook_run.py
+          fi
+
+      - name: Zapisz stan
+        if: always() && !inputs.numer
+        run: |
+          [ -f state.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Stan komunikatów [skip ci]"
+          git push
