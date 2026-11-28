@@ -1,4 +1,4 @@
-"""KOMUNIKACYJNI PASJONACI – bot Discord publikujący komunikaty z rj.transportgzm.pl"""
+"""KOMUNIKACYJNI PASJONACI – bot Discord: powitania/pożegnania i (opcjonalnie) komunikaty ZTM."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from discord.ext import commands, tasks
 from dotenv import load_dotenv
 
 import scraper
+import welcome
 from embeds import BOT_NAME, build_embeds
 
 load_dotenv()
@@ -24,6 +25,9 @@ DEFAULT_CHANNEL_ID = int(os.getenv("CHANNEL_ID", "0") or 0)
 CHECK_MINUTES = float(os.getenv("CHECK_INTERVAL_MINUTES", "5"))
 POST_UPDATES = os.getenv("POST_UPDATES", "true").lower() in ("1", "true", "tak", "yes")
 PING_ROLE_ID = int(os.getenv("PING_ROLE_ID", "0") or 0)
+NEWS_ENABLED = os.getenv("NEWS_ENABLED", "true").lower() in ("1", "true", "tak", "yes")
+WELCOME_CHANNEL_ID = int(os.getenv("WELCOME_CHANNEL_ID", "0") or 0)
+GOODBYE_CHANNEL_ID = int(os.getenv("GOODBYE_CHANNEL_ID", "0") or 0)
 STATE_FILE = Path(os.getenv("STATE_FILE", Path(__file__).with_name("state.json")))
 
 log = logging.getLogger("komunikacyjni")
@@ -53,22 +57,27 @@ def save_state(state: dict) -> None:
 
 class KomunikacyjniBot(commands.Bot):
     def __init__(self):
-        super().__init__(command_prefix="!", intents=discord.Intents.default())
+        intents = discord.Intents.default()
+        intents.members = True  # wymagane do powitań/pożegnań (Server Members Intent w Developer Portal)
+        super().__init__(command_prefix="!", intents=intents)
         self.state = load_state()
         self.http_session: aiohttp.ClientSession | None = None
         self.check_lock = asyncio.Lock()
 
     async def setup_hook(self):
         self.http_session = aiohttp.ClientSession(trust_env=True)
-        self.tree.add_command(ostatnie)
-        self.tree.add_command(komunikat)
-        self.tree.add_command(ustaw_kanal)
-        self.tree.add_command(sprawdz)
-        self.tree.add_command(diagnoza)
+        for cmd in (ustaw_powitania, ustaw_pozegnania, test_powitania, test_pozegnania):
+            self.tree.add_command(cmd)
+        if NEWS_ENABLED:
+            for cmd in (ostatnie, komunikat, ustaw_kanal, sprawdz, diagnoza):
+                self.tree.add_command(cmd)
         self.tree.on_error = on_command_error
         await self.tree.sync()
-        self.checker.change_interval(minutes=CHECK_MINUTES)
-        self.checker.start()
+        if NEWS_ENABLED:
+            self.checker.change_interval(minutes=CHECK_MINUTES)
+            self.checker.start()
+        else:
+            log.info("Komunikaty ZTM wyłączone (NEWS_ENABLED=false) – działają tylko powitania i pożegnania")
 
     async def close(self):
         if self.http_session:
@@ -99,9 +108,36 @@ class KomunikacyjniBot(commands.Bot):
 
     async def on_ready(self):
         log.info("Zalogowano jako %s (%s)", self.user, self.user.id)
-        log.info("Test połączenia:\n%s", await self.connectivity_report())
+        if NEWS_ENABLED:
+            log.info("Test połączenia:\n%s", await self.connectivity_report())
         await self.change_presence(activity=discord.Activity(
-            type=discord.ActivityType.watching, name="komunikaty ZTM 🚋"))
+            type=discord.ActivityType.watching, name="komunikację miejską 🚋"))
+
+    # --- powitania i pożegnania
+
+    def _event_channel(self, guild: discord.Guild, key: str, default_id: int):
+        cid = self.state.get(key, {}).get(str(guild.id)) or default_id
+        return guild.get_channel(int(cid)) if cid else None
+
+    async def on_member_join(self, member: discord.Member):
+        ch = self._event_channel(member.guild, "welcome", WELCOME_CHANNEL_ID)
+        if ch is None:
+            return
+        try:
+            await ch.send(**await welcome.welcome_payload(member))
+        except discord.HTTPException as e:
+            log.error("Nie udało się wysłać powitania na %s: %s", ch, e)
+
+    async def on_member_remove(self, member: discord.Member):
+        # kanał pożegnań, a jeśli nieustawiony – ten sam co powitania
+        ch = (self._event_channel(member.guild, "goodbye", GOODBYE_CHANNEL_ID)
+              or self._event_channel(member.guild, "welcome", WELCOME_CHANNEL_ID))
+        if ch is None:
+            return
+        try:
+            await ch.send(**welcome.goodbye_payload(member))
+        except discord.HTTPException as e:
+            log.error("Nie udało się wysłać pożegnania na %s: %s", ch, e)
 
     # --- kanały docelowe
 
@@ -232,6 +268,45 @@ async def diagnoza(interaction: discord.Interaction):
     await interaction.followup.send(await bot.connectivity_report(), ephemeral=True)
 
 
+@app_commands.command(name="ustaw-powitania", description="Ustaw kanał na wiadomości powitalne")
+@app_commands.describe(kanal="Kanał, na którym bot wita nowe osoby")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.guild_only()
+async def ustaw_powitania(interaction: discord.Interaction, kanal: discord.TextChannel):
+    bot.state.setdefault("welcome", {})[str(interaction.guild_id)] = kanal.id
+    save_state(bot.state)
+    await interaction.response.send_message(
+        f"✅ Powitania będą wysyłane na {kanal.mention}. Pożegnania też, chyba że ustawisz inny kanał "
+        "komendą `/ustaw-pozegnania`. Podgląd: `/test-powitania`.", ephemeral=True)
+
+
+@app_commands.command(name="ustaw-pozegnania", description="Ustaw kanał na wiadomości pożegnalne")
+@app_commands.describe(kanal="Kanał, na którym bot żegna osoby opuszczające serwer")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.guild_only()
+async def ustaw_pozegnania(interaction: discord.Interaction, kanal: discord.TextChannel):
+    bot.state.setdefault("goodbye", {})[str(interaction.guild_id)] = kanal.id
+    save_state(bot.state)
+    await interaction.response.send_message(f"✅ Pożegnania będą wysyłane na {kanal.mention}.", ephemeral=True)
+
+
+@app_commands.command(name="test-powitania", description="Pokaż, jak wygląda powitanie (na tobie)")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.guild_only()
+async def test_powitania(interaction: discord.Interaction):
+    await interaction.response.defer(thinking=True)
+    payload = await welcome.welcome_payload(interaction.user)
+    payload["allowed_mentions"] = discord.AllowedMentions.none()  # test bez pingowania
+    await interaction.followup.send(**payload)
+
+
+@app_commands.command(name="test-pozegnania", description="Pokaż, jak wygląda pożegnanie (na tobie)")
+@app_commands.default_permissions(manage_guild=True)
+@app_commands.guild_only()
+async def test_pozegnania(interaction: discord.Interaction):
+    await interaction.response.send_message(**welcome.goodbye_payload(interaction.user))
+
+
 async def on_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
     """Każdy błąd komendy kończy się odpowiedzią, a nie wiecznym „bot myśli…”."""
     cause = getattr(error, "original", error)
@@ -255,4 +330,10 @@ async def on_command_error(interaction: discord.Interaction, error: app_commands
 if __name__ == "__main__":
     if not TOKEN:
         raise SystemExit("Brak DISCORD_TOKEN – uzupełnij plik .env (patrz .env.example)")
-    bot.run(TOKEN, log_handler=None)
+    try:
+        bot.run(TOKEN, log_handler=None)
+    except discord.PrivilegedIntentsRequired:
+        raise SystemExit(
+            "Discord nie pozwolił włączyć powitań. Wejdź na https://discord.com/developers/applications "
+            "→ twoja aplikacja → Bot → Privileged Gateway Intents → włącz SERVER MEMBERS INTENT → "
+            "Save Changes, a potem uruchom bota ponownie.")

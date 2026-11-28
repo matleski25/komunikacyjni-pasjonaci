@@ -48,6 +48,26 @@ Dobrze wiedzieć:
   Te commity utrzymują też repozytorium „aktywne”, bo GitHub wyłącza harmonogramy po 60 dniach bez zmian.
 - Jeśli coś nie działa: Actions → kliknij ostatnie uruchomienie → **sprawdz** → rozwiń kroki i czytaj log.
 
+## Powitania i pożegnania (bot `bot.py`, np. na Wispbyte)
+
+Bot wita nowe osoby wiadomością:
+
+> Witamy @użytkownik na **KOMUNIKACYJNI PASJONACI**! Koniecznie przeczytaj regulamin oraz zweryfikuj się aby uzyskać dostęp do reszty serwera!
+
+z obrazkiem (avatar w żółtej obwódce, „… dołączył(a) do serwera”, „Członek #N”), a przy wyjściu z serwera pisze:
+
+> **nick** właśnie zdezerterował!
+
+Konfiguracja:
+1. Developer Portal → twoja aplikacja → **Bot** → **Privileged Gateway Intents** → włącz
+   **SERVER MEMBERS INTENT** → **Save Changes**. Bez tego bot się nie uruchomi.
+2. Bot potrzebuje na kanale powitań uprawnień: Wyświetlanie kanału, Wysyłanie wiadomości, **Załączanie plików**.
+3. W `.env` ustaw `NEWS_ENABLED=false`, jeśli komunikaty ZTM wysyła GitHub (webhook).
+4. Na serwerze: `/ustaw-powitania #kanał` (pożegnania pójdą na ten sam kanał, chyba że ustawisz
+   `/ustaw-pozegnania #inny-kanał`). Podgląd: `/test-powitania` i `/test-pozegnania`.
+
+Teksty zmienisz w `welcome.py` (`WELCOME_TEXT`, `GOODBYE_TEXT`).
+
 ## B. Bot z komendami (slash)
 
 | Komenda | Co robi |
