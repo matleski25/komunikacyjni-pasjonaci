@@ -68,11 +68,21 @@ Konfiguracja:
 
 Teksty zmienisz w `welcome.py` (`WELCOME_TEXT`, `GOODBYE_TEXT`).
 
+## Uruchamianie GitHuba przez bota (gdy harmonogram GitHub nie działa)
+
+Harmonogram GitHub Actions bywa zawodny. Bot z `bot.py` może co 5 minut sam uruchamiać workflow:
+1. GitHub → avatar → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens**
+   → **Generate new token**.
+2. Token name: `komunikacyjni-bot`, Expiration: najdłuższy dostępny, Repository access: **Only select repositories**
+   → `komunikacyjni-pasjonaci`, Permissions → Repository permissions → **Actions: Read and write**.
+3. **Generate token**, skopiuj i wpisz do `.env` bota: `GITHUB_TOKEN=github_pat_...`, potem restart.
+4. W konsoli bota pojawi się „Uruchomienie sprawdzania na GitHubie: OK”.
+
 ## Własne embedy i role za reakcje
 
 | Komenda | Co robi |
 |---|---|
-| `/embed [kanal]` | otwiera okienko: tytuł, treść, kolor (HEX, domyślnie `FFDB00`), obrazek, stopka – bot wysyła embed |
+| `/embed nazwa treść [kolor] [obrazek] [stopka] [kanał]` | wysyła embed; `nazwa` to pogrubiony napis na górze, w `treść` nowa linia to `\n`. Bez opcji otwiera okienko z wielolinijkowym polem treści |
 | `/edytuj-embed wiadomosc` | poprawia embed wysłany wcześniej przez bota (pola są wypełnione obecną treścią) |
 | `/reakcja-rola wiadomosc emoji rola` | bot dodaje reakcję pod wiadomością; kto ją kliknie, dostaje rolę, kto odkliknie – traci |
 | `/usun-reakcja-rola wiadomosc emoji` | wyłącza rolę dla danej reakcji |

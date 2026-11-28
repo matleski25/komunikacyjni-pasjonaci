@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main   # zawsze najnowszy stan (state.json), nawet gdy uruchomienie czekało w kolejce
 
       - uses: actions/setup-python@v6
         with:
@@ -55,4 +57,5 @@ jobs:
           git add -f state.json
           git diff --cached --quiet && exit 0
           git commit -m "Stan komunikatów [skip ci]"
+          git pull --rebase -q origin main
           git push

@@ -132,11 +132,36 @@ class EmbedModal(discord.ui.Modal):
 
 
 @app_commands.command(name="embed", description="Napisz i wyślij własny embed")
-@app_commands.describe(kanal="Kanał, na który wysłać (domyślnie bieżący)")
+@app_commands.rename(nazwa="nazwa", tresc="treść", kolor="kolor", obrazek="obrazek", stopka="stopka", kanal="kanał")
+@app_commands.describe(
+    nazwa="Pogrubiony napis na samej górze embeda",
+    tresc="Treść embeda. Nowa linia: wpisz \\n  (np. Linia 1\\nLinia 2)",
+    kolor="Kolor paska po lewej w HEX, np. FFDB00 (domyślnie żółty)",
+    obrazek="Link do obrazka pod treścią (https://…)",
+    stopka="Mały napis na dole embeda",
+    kanal="Kanał, na który wysłać (domyślnie ten, na którym piszesz)",
+)
 @app_commands.default_permissions(manage_messages=True)
 @app_commands.guild_only()
-async def embed_cmd(interaction: discord.Interaction, kanal: discord.TextChannel | None = None):
-    await interaction.response.send_modal(EmbedModal(target=kanal or interaction.channel))
+async def embed_cmd(interaction: discord.Interaction, nazwa: str | None = None, tresc: str | None = None,
+                    kolor: str | None = None, obrazek: str | None = None, stopka: str | None = None,
+                    kanal: discord.TextChannel | None = None):
+    target = kanal or interaction.channel
+    if not (nazwa or tresc or obrazek):
+        # bez nazwy i treści: okienko z wielolinijkowym polem treści
+        await interaction.response.send_modal(EmbedModal(target=target))
+        return
+    body = (tresc or "").replace("\\n", "\n")
+    embed = build_embed(nazwa or "", body, kolor or "", obrazek or "", stopka or "")
+    try:
+        msg = await target.send(embed=embed)
+    except discord.Forbidden:
+        raise ValueError(f"Bot nie może pisać na {target.mention} (brak uprawnień Wysyłanie wiadomości / "
+                         "Osadzanie linków).") from None
+    await interaction.response.send_message(
+        f"✅ Wysłano: {msg.jump_url}\n"
+        f"Żeby dodać rolę za reakcję: `/reakcja-rola wiadomosc:{msg.jump_url} emoji:✅ rola:@Rola`",
+        ephemeral=True)
 
 
 @app_commands.command(name="edytuj-embed", description="Popraw embed wysłany wcześniej przez bota")

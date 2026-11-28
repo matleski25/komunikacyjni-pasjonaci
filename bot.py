@@ -29,6 +29,12 @@ PING_ROLE_ID = int(os.getenv("PING_ROLE_ID", "0") or 0)
 NEWS_ENABLED = os.getenv("NEWS_ENABLED", "true").lower() in ("1", "true", "tak", "yes")
 WELCOME_CHANNEL_ID = int(os.getenv("WELCOME_CHANNEL_ID", "0") or 0)
 GOODBYE_CHANNEL_ID = int(os.getenv("GOODBYE_CHANNEL_ID", "0") or 0)
+# Wyzwalanie workflow GitHub (komunikaty ZTM sprawdza GitHub Actions, bot tylko go "szturcha")
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
+GITHUB_REPO = os.getenv("GITHUB_REPO", "matleski25/komunikacyjni-pasjonaci").strip()
+GITHUB_WORKFLOW = os.getenv("GITHUB_WORKFLOW", "komunikaty.yml").strip()
+GITHUB_BRANCH = os.getenv("GITHUB_BRANCH", "main").strip()
+GITHUB_DISPATCH_MINUTES = float(os.getenv("GITHUB_DISPATCH_MINUTES", "5"))
 STATE_FILE = Path(os.getenv("STATE_FILE", Path(__file__).with_name("state.json")))
 
 log = logging.getLogger("komunikacyjni")
@@ -64,6 +70,7 @@ class KomunikacyjniBot(commands.Bot):
         self.state = load_state()
         self.http_session: aiohttp.ClientSession | None = None
         self.check_lock = asyncio.Lock()
+        self._dispatch_logged = False
 
     async def setup_hook(self):
         self.http_session = aiohttp.ClientSession(trust_env=True)
@@ -79,6 +86,11 @@ class KomunikacyjniBot(commands.Bot):
         if NEWS_ENABLED:
             self.checker.change_interval(minutes=CHECK_MINUTES)
             self.checker.start()
+        if GITHUB_TOKEN:
+            self.github_dispatcher.change_interval(minutes=GITHUB_DISPATCH_MINUTES)
+            self.github_dispatcher.start()
+            log.info("Co %g min uruchamiam sprawdzanie komunikatów na GitHubie (%s)",
+                     GITHUB_DISPATCH_MINUTES, GITHUB_REPO)
         else:
             log.info("Komunikaty ZTM wyłączone (NEWS_ENABLED=false) – działają powitania, embedy i role za reakcje")
 
@@ -218,6 +230,44 @@ class KomunikacyjniBot(commands.Bot):
                 log.info("Opublikowano %d komunikat(ów)", n)
         except Exception as e:  # noqa: BLE001
             log.exception("Błąd sprawdzania strony: %s", e)
+
+    # --- wyzwalanie GitHub Actions
+
+    async def trigger_github(self) -> tuple[bool, str]:
+        url = f"https://api.github.com/repos/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/dispatches"
+        headers = {
+            "Authorization": f"Bearer {GITHUB_TOKEN}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "KomunikacyjniPasjonaciBot",
+        }
+        try:
+            async with self.http_session.post(url, headers=headers, json={"ref": GITHUB_BRANCH},
+                                              timeout=aiohttp.ClientTimeout(total=20)) as r:
+                if r.status == 204:
+                    return True, "OK"
+                text = (await r.text())[:200]
+                hints = {
+                    401: "token jest nieprawidłowy albo wygasł – wygeneruj nowy",
+                    403: "token nie ma uprawnienia Actions: Read and write do tego repozytorium",
+                    404: "nie znaleziono repozytorium/workflow albo token nie ma dostępu do repozytorium",
+                }
+                return False, f"HTTP {r.status}: {hints.get(r.status, text)}"
+        except asyncio.TimeoutError:
+            return False, "GitHub nie odpowiedział w 20 s"
+        except aiohttp.ClientError as e:
+            return False, f"{type(e).__name__}: {e}"
+
+    @tasks.loop(minutes=5)
+    async def github_dispatcher(self):
+        ok, info = await self.trigger_github()
+        if not self._dispatch_logged or not ok:
+            (log.info if ok else log.error)("Uruchomienie sprawdzania na GitHubie: %s", info)
+            self._dispatch_logged = ok  # po pierwszym sukcesie loguj już tylko błędy
+
+    @github_dispatcher.before_loop
+    async def _wait_ready_gh(self):
+        await self.wait_until_ready()
 
     @checker.before_loop
     async def _wait_ready(self):
