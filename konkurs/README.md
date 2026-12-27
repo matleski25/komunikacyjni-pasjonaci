@@ -10,7 +10,7 @@ Jak działa:
 - autorzy są **ukryci** – nicki autorów są tylko w bazie Supabase, nigdy w przeglądarce,
 - autor nie widzi swojego screena i nie może na niego zagłosować (sprawdza to serwer),
 - każdy ma **jeden głos**,
-- wyniki (z autorami) widzą tylko organizatorzy – przycisk „Wyniki” w prawym górnym rogu;
+- wyniki (z autorami) widzą tylko organizatorzy – po zalogowaniu dopisz `#wyniki` do adresu strony;
   stamtąd można też zakończyć głosowanie.
 
 ---
