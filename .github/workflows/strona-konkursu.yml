@@ -26,7 +26,7 @@ jobs:
       - name: Przygotuj stronę (bez plików prywatnych)
         run: |
           mkdir _site
-          cp konkurs/index.html konkurs/config.js konkurs/tlo.webp _site/
+          cp konkurs/index.html konkurs/config.js konkurs/tlo.webp konkurs/tlo-zloto.webp _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
