@@ -3,3 +3,7 @@ state.json
 state.tmp
 __pycache__/
 .venv/
+
+# lista autorów konkursu – NIE do publicznego repo
+konkurs/screeny.sql
+konkurs/screeny/

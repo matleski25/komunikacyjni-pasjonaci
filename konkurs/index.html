@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konkurs screenów · KOMUNIKACYJNI PASJONACI</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #FFDB00;
+    --gold-soft: #ffe873;
+    --ink: #fff7f2;
+    --ink-dim: #f3d6d0;
+    --glass: rgba(40, 4, 10, .55);
+    --glass-strong: rgba(30, 2, 8, .78);
+    --line: rgba(255, 219, 0, .35);
+    --red: #e0233b;
+    --green: #1f9d55;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Nunito", system-ui, sans-serif;
+    color: var(--ink);
+    background: #5a0611 url("tlo.webp") center / cover fixed no-repeat;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before { /* przyciemnienie tła dla czytelności */
+    content: ""; position: fixed; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse at center, rgba(40,0,6,.25), rgba(20,0,4,.7));
+  }
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  .app { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand h1 {
+    font-family: "Mountains of Christmas", cursive; font-size: clamp(34px, 6vw, 58px);
+    margin: 0; line-height: 1; color: #fff;
+    text-shadow: 0 2px 0 #8a0a1c, 0 0 24px rgba(255, 219, 0, .45);
+  }
+  .brand .sub { margin-top: 6px; font-weight: 800; letter-spacing: .18em; font-size: 13px; color: var(--gold); }
+  .user { display: flex; align-items: center; gap: 10px; background: var(--glass); border: 1px solid var(--line);
+    padding: 6px 8px 6px 14px; border-radius: 999px; backdrop-filter: blur(8px); font-weight: 600; }
+  .user[hidden] { display: none; }
+
+  .panel { margin: 28px auto 0; background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 28px; backdrop-filter: blur(10px); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .center { text-align: center; max-width: 620px; }
+  .panel h2 { margin: 0 0 10px; font-size: 26px; }
+  .panel p { color: var(--ink-dim); line-height: 1.55; margin: 0 0 14px; }
+
+  button { font: inherit; cursor: pointer; border: 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 22px;
+    border-radius: 12px; font-weight: 800; font-size: 16px; transition: transform .12s, filter .12s, background .12s; }
+  .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .btn[disabled] { opacity: .6; cursor: wait; transform: none; }
+  .btn-discord { background: #5865F2; color: #fff; font-size: 18px; padding: 15px 26px; }
+  .btn-gold { background: var(--gold); color: #3a0008; }
+  .btn-ghost { background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid rgba(255,255,255,.25); }
+  .btn-small { padding: 7px 12px; font-size: 13px; border-radius: 999px; }
+  .btn-yes { background: var(--green); color: #fff; min-width: 130px; }
+  .btn-no { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.3); min-width: 130px; }
+
+  /* pojedynek */
+  .round-head { text-align: center; margin-top: 26px; }
+  .round-head .label { display: inline-block; font-weight: 800; letter-spacing: .12em; font-size: 13px;
+    color: var(--gold); background: var(--glass-strong); border: 1px solid var(--line); padding: 6px 14px; border-radius: 999px; }
+  .round-head .label.final { font-size: 16px; padding: 8px 18px; box-shadow: 0 0 24px rgba(255,219,0,.45); }
+  .round-head h2 { margin: 12px 0 4px; font-size: clamp(20px, 3.2vw, 28px); }
+  .round-head p { margin: 0; color: var(--ink-dim); }
+  .progress { height: 6px; max-width: 420px; margin: 14px auto 0; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--gold), #fff3a0); border-radius: 99px; transition: width .4s; }
+
+  .duel { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; margin-top: 24px; }
+  .vs { font-family: "Mountains of Christmas", cursive; font-size: 40px; color: var(--gold);
+    text-shadow: 0 2px 0 #8a0a1c; }
+  .card { background: var(--glass-strong); border: 1px solid rgba(255,255,255,.14); border-radius: var(--radius);
+    padding: 12px; display: flex; flex-direction: column; gap: 12px; transition: transform .2s, border-color .2s, box-shadow .2s;
+    animation: pop .35s ease both; }
+  .card:hover { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 16px 40px rgba(0,0,0,.4); }
+  .card.single { max-width: 720px; margin: 0 auto; }
+  @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+  .shot { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #1a0206; cursor: zoom-in; padding: 0; width: 100%; }
+  .shot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .shot .zoom { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px;
+    font-weight: 700; padding: 5px 9px; border-radius: 99px; }
+  .card .btn { width: 100%; }
+
+  /* okna */
+  .modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px;
+    background: rgba(10, 0, 3, .78); backdrop-filter: blur(4px); }
+  .modal[hidden] { display: none; }
+  .dialog { width: min(520px, 100%); background: #3a0610; border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 24px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .25s ease both; }
+  .dialog img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px; background: #1a0206; margin: 14px 0; }
+  .dialog h3 { margin: 0; font-size: 22px; }
+  .dialog p { color: var(--ink-dim); margin: 6px 0 18px; }
+  .dialog .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .lightbox img { max-width: 96vw; max-height: 90vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+  .lightbox { cursor: zoom-out; }
+
+  .chosen { max-width: 520px; width: 100%; border-radius: 12px; margin: 10px auto 0; display: block; background: #1a0206; }
+  .spinner { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255,255,255,.2); border-top-color: var(--gold);
+    animation: spin 1s linear infinite; margin: 10px auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error { color: #ffd0d0; background: rgba(224,35,59,.25); border: 1px solid rgba(224,35,59,.6); padding: 10px 14px; border-radius: 10px; }
+
+  /* wyniki */
+  .results { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  .results td, .results th { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,.1); text-align: left; vertical-align: middle; }
+  .results th { color: var(--gold); font-size: 13px; letter-spacing: .08em; }
+  .results img { width: 120px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; display: block; cursor: zoom-in; }
+  .bar { height: 10px; background: rgba(255,255,255,.12); border-radius: 99px; min-width: 80px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--gold); }
+  .num { font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .admin-row { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  footer { text-align: center; margin-top: 34px; font-size: 12px; color: rgba(255,240,235,.6); }
+
+  @media (max-width: 760px) {
+    .duel { grid-template-columns: 1fr; gap: 10px; }
+    .vs { text-align: center; font-size: 30px; line-height: 1; }
+    .panel { padding: 20px; }
+    .results img { width: 72px; }
+    .hide-mobile { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Konkurs screenów</h1>
+      <div class="sub">KOMUNIKACYJNI PASJONACI</div>
+    </div>
+    <div class="user" id="user" hidden>
+      <span id="user-name"></span>
+      <button class="btn btn-ghost btn-small" id="results-btn" hidden>Wyniki</button>
+      <button class="btn btn-ghost btn-small" id="logout">Wyloguj</button>
+    </div>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <footer>Autorzy screenów są ukryci do końca konkursu. Każdy może oddać jeden głos.</footer>
+</div>
+
+<!-- powiększenie -->
+<div class="modal lightbox" id="lightbox" hidden role="dialog" aria-label="Powiększony screen">
+  <img id="lightbox-img" alt="Powiększony screen">
+</div>
+
+<!-- potwierdzenie finału -->
+<div class="modal" id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="dialog">
+    <h3 id="confirm-title">Czy jesteś pewien?</h3>
+    <img id="confirm-img" alt="Wybrany screen">
+    <p>Oddajesz głos na ten screen jako najlepszy. Tej decyzji nie można cofnąć.</p>
+    <div class="row">
+      <button class="btn btn-yes" id="confirm-yes">Tak</button>
+      <button class="btn btn-no" id="confirm-no">Nie</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(() => {
+  "use strict";
+  const cfg = window.KONKURS_CONFIG || {};
+  const view = document.getElementById("view");
+  const $ = (id) => document.getElementById(id);
+
+  // ------------------------------------------------------------ śnieg
+  (function snow() {
+    const canvas = $("snow"), ctx = canvas.getContext("2d");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let w, h, flakes = [], dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function resize() {
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(220, (w * h) / 9000) * (reduce ? 0.3 : 1));
+      flakes = Array.from({ length: count }, () => newFlake(true));
+    }
+    function newFlake(anywhere) {
+      const r = Math.random() * 2.6 + 0.8;
+      return { x: Math.random() * w, y: anywhere ? Math.random() * h : -10, r,
+        vy: (reduce ? 0.25 : 0.5) + r * (reduce ? 0.15 : 0.35), vx: Math.random() * 0.6 - 0.3,
+        phase: Math.random() * Math.PI * 2, a: 0.55 + Math.random() * 0.45 };
+    }
+    function tick(t) {
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        f.y += f.vy; f.x += f.vx + Math.sin(t / 1300 + f.phase) * 0.35;
+        if (f.y > h + 10) Object.assign(f, newFlake(false));
+        if (f.x > w + 10) f.x = -10; else if (f.x < -10) f.x = w + 10;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${f.a})`; ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    window.addEventListener("resize", resize); resize(); requestAnimationFrame(tick);
+  })();
+
+  // ------------------------------------------------------------ pomocnicze
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+  function show(html) { view.innerHTML = html; }
+  function message(title, text, extra = "") {
+    show(`<section class="panel center"><h2>${title}</h2><p>${text}</p>${extra}</section>`);
+  }
+  function loading(text = "Wczytywanie…") {
+    show(`<section class="panel center"><div class="spinner"></div><p>${esc(text)}</p></section>`);
+  }
+  function errText(e) { return (e && (e.message || e.error_description)) || String(e); }
+
+  // ------------------------------------------------------------ dostęp do Supabase
+  // (window.KONKURS_MOCK pozwala przetestować wygląd bez serwera)
+  const configured = cfg.supabaseUrl && !cfg.supabaseUrl.includes("TWOJ-PROJEKT") && cfg.supabaseAnonKey && !cfg.supabaseAnonKey.startsWith("WKLEJ");
+  const api = window.KONKURS_MOCK || (configured ? (() => {
+    const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; };
+    return {
+      async session() { const { data } = await sb.auth.getSession(); return data.session; },
+      login() {
+        const back = location.origin + location.pathname;
+        return sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: back } });
+      },
+      logout: () => sb.auth.signOut(),
+      status: () => rpc("konkurs_status"),
+      pool: () => rpc("konkurs_pool"),
+      vote: (id) => rpc("konkurs_vote", { p_screen: id }),
+      results: () => rpc("konkurs_results"),
+      setOpen: (open) => rpc("konkurs_set_open", { p_open: open }),
+      async urls(files) {
+        const { data, error } = await sb.storage.from(cfg.bucket || "konkurs").createSignedUrls(files, 60 * 60 * 3);
+        if (error) throw error;
+        const map = {}; data.forEach((d) => { map[d.path] = d.signedUrl; }); return map;
+      },
+    };
+  })() : null);
+
+  // ------------------------------------------------------------ okna
+  function openLightbox(src) { $("lightbox-img").src = src; $("lightbox").hidden = false; }
+  $("lightbox").addEventListener("click", () => { $("lightbox").hidden = true; });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { $("lightbox").hidden = true; if (!$("confirm").hidden) $("confirm-no").click(); }
+  });
+  function askConfirm(src) {
+    return new Promise((resolve) => {
+      $("confirm-img").src = src; $("confirm").hidden = false; $("confirm-yes").focus();
+      const done = (v) => { $("confirm").hidden = true; $("confirm-yes").onclick = $("confirm-no").onclick = null; resolve(v); };
+      $("confirm-yes").onclick = () => done(true);
+      $("confirm-no").onclick = () => done(false);
+    });
+  }
+
+  // ------------------------------------------------------------ start
+  let me = null, urls = {}, screens = [];
+
+  async function start() {
+    if (!api) {
+      return message("Strona nie jest jeszcze skonfigurowana",
+        "Uzupełnij plik <b>config.js</b> adresem i kluczem projektu Supabase.");
+    }
+    loading();
+    let session;
+    try { session = await api.session(); } catch (e) { session = null; }
+    if (location.hash.includes("access_token") || location.search.includes("code=")) history.replaceState(null, "", location.pathname);
+    if (!session) return showLogin();
+
+    try {
+      me = await api.status();
+    } catch (e) { return message("Coś poszło nie tak", esc(errText(e)), retryBtn()); }
+
+    $("user").hidden = false;
+    $("user-name").textContent = me.name || "Zalogowano";
+    $("results-btn").hidden = !me.is_admin;
+    $("results-btn").onclick = showResults;
+    $("logout").onclick = async () => { await api.logout(); location.reload(); };
+
+    if (me.voted) return showVoted();
+    if (!me.open) return message("Głosowanie zakończone", "Dziękujemy wszystkim za udział! Wyniki ogłosi administracja na Discordzie. 🎄");
+
+    try {
+      loading("Wczytywanie screenów…");
+      screens = await api.pool();
+      if (!screens.length) return message("Brak screenów do oceny", "Nie ma screenów, na które możesz zagłosować.");
+      urls = await api.urls(screens.map((s) => s.file));
+    } catch (e) { return message("Nie udało się wczytać screenów", esc(errText(e)), retryBtn()); }
+    runTournament();
+  }
+
+  function retryBtn() { return `<button class="btn btn-gold" onclick="location.reload()">Spróbuj ponownie</button>`; }
+
+  function showLogin() {
+    show(`<section class="panel center">
+      <h2>Wybierz najładniejszy screen! 📸</h2>
+      <p>Zobaczysz po dwa screeny naraz. Wybierasz ładniejszy, a on walczy z kolejnym, aż do finału.
+         W finale wskazujesz zwycięzcę. Autorzy są ukryci, a na własny screen nie da się zagłosować.</p>
+      <p>Żeby przeglądać i głosować, zaloguj się przez Discord.</p>
+      <button class="btn btn-discord" id="login">
+        <svg width="24" height="18" viewBox="0 0 71 55" aria-hidden="true"><path fill="currentColor" d="M60.1 4.9A58.5 58.5 0 0 0 45.6.4a40 40 0 0 0-1.9 3.8 54 54 0 0 0-16.2 0A40 40 0 0 0 25.6.4 58.4 58.4 0 0 0 11 4.9C1.6 18.7-.9 32.1.3 45.4a59 59 0 0 0 17.9 9 44 44 0 0 0 3.8-6.2 38 38 0 0 1-6-2.9l1.5-1.1a42 42 0 0 0 36 0l1.5 1.1a38 38 0 0 1-6 2.9 44 44 0 0 0 3.8 6.2 58.8 58.8 0 0 0 17.9-9c1.5-15.4-2.5-28.7-10.6-40.5ZM23.7 37.3c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.8 7.2-6.4 7.2Zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.8 7.2-6.4 7.2Z"/></svg>
+        Zaloguj przez Discord
+      </button>
+    </section>`);
+    $("login").onclick = async (e) => {
+      e.currentTarget.disabled = true;
+      try { await api.login(); } catch (err) { e.currentTarget.disabled = false; alert(errText(err)); }
+    };
+  }
+
+  function showVoted() {
+    const src = me.my_file && urls[me.my_file];
+    const finish = (u) => message("Dziękujemy za głos! 🎄",
+      "Twój głos został zapisany. Wyniki ogłosi administracja na Discordzie.",
+      u ? `<img class="chosen" src="${esc(u)}" alt="Twój wybór">` : "");
+    if (src || !me.my_file) return finish(src);
+    api.urls([me.my_file]).then((m) => finish(m[me.my_file])).catch(() => finish(null));
+  }
+
+  // ------------------------------------------------------------ turniej
+  function runTournament() {
+    const key = "konkurs-postep-" + (me.name || "x");
+    const ids = screens.map((s) => s.id);
+    let st = store.get(key);
+    const valid = st && Array.isArray(st.order) && st.order.length === ids.length && st.order.every((id) => ids.includes(id))
+      && ids.includes(st.champion) && st.next >= 1 && st.next <= ids.length;
+    if (!valid) { const order = shuffle(ids); st = { order, champion: order[0], next: 1 }; store.set(key, st); }
+    const byId = Object.fromEntries(screens.map((s) => [s.id, s]));
+    const src = (id) => urls[byId[id].file];
+
+    const render = () => {
+      const total = Math.max(ids.length - 1, 1);
+      const isFinal = st.next >= ids.length - 1;
+      const done = Math.min(st.next - 1, total);
+
+      if (ids.length === 1) return renderSingle();
+      const challenger = st.order[st.next];
+      // preload kolejnego
+      if (st.order[st.next + 1]) { const im = new Image(); im.src = src(st.order[st.next + 1]); }
+      const pair = Math.random() < 0.5 ? [st.champion, challenger] : [challenger, st.champion];
+
+      show(`
+        <div class="round-head">
+          ${isFinal ? `<span class="label final">🏆 FINAŁ</span>` : `<span class="label">POJEDYNEK ${st.next} Z ${total}</span>`}
+          <h2>${isFinal ? "Który screen jest najlepszy?" : "Który screen jest ładniejszy?"}</h2>
+          <p>${isFinal ? "Twój wybór zostanie oddany jako głos." : "Wybrany screen przejdzie do kolejnego pojedynku."}</p>
+          <div class="progress" aria-hidden="true"><div style="width:${(done / total) * 100}%"></div></div>
+        </div>
+        <div class="duel">
+          ${card(pair[0], "A")}
+          <div class="vs" aria-hidden="true">vs</div>
+          ${card(pair[1], "B")}
+        </div>`);
+      bindCards(isFinal);
+    };
+
+    const card = (id, letter) => `
+      <article class="card">
+        <button class="shot" data-zoom="${id}" aria-label="Powiększ screen ${letter}">
+          <img src="${esc(src(id))}" alt="Screen ${letter}" loading="eager">
+          <span class="zoom">🔍 Powiększ</span>
+        </button>
+        <button class="btn btn-gold" data-pick="${id}">Wybieram ten</button>
+      </article>`;
+
+    const renderSingle = () => {
+      const id = ids[0];
+      show(`
+        <div class="round-head">
+          <span class="label final">🏆 FINAŁ</span>
+          <h2>Został tylko jeden screen do wyboru</h2>
+          <p>Możesz oddać na niego głos.</p>
+        </div>
+        <div class="duel" style="grid-template-columns:1fr">${card(id, "A").replace('class="card"', 'class="card single"')}</div>`);
+      bindCards(true);
+    };
+
+    const bindCards = (isFinal) => {
+      view.querySelectorAll("[data-zoom]").forEach((b) => b.onclick = () => openLightbox(src(+b.dataset.zoom)));
+      view.querySelectorAll("[data-pick]").forEach((b) => b.onclick = async () => {
+        const id = +b.dataset.pick;
+        if (!isFinal) {
+          st.champion = id; st.next += 1; store.set(key, st);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return render();
+        }
+        if (!(await askConfirm(src(id)))) return; // "Nie" – zostajemy przy finale
+        view.querySelectorAll("button").forEach((x) => x.disabled = true);
+        try {
+          await api.vote(id);
+          store.del(key);
+          me.voted = true; me.my_file = byId[id].file;
+          showVoted();
+        } catch (e) {
+          view.querySelectorAll("button").forEach((x) => x.disabled = false);
+          const box = document.createElement("p"); box.className = "error"; box.textContent = "Nie udało się oddać głosu: " + errText(e);
+          view.prepend(box);
+        }
+      });
+    };
+
+    render();
+  }
+
+  // ------------------------------------------------------------ wyniki (admin)
+  async function showResults() {
+    loading("Wczytywanie wyników…");
+    try {
+      const rows = await api.results();
+      const all = await api.urls(rows.map((r) => r.file));
+      const status = await api.status();
+      const total = rows.reduce((s, r) => s + Number(r.votes), 0);
+      const max = Math.max(1, ...rows.map((r) => Number(r.votes)));
+      show(`<section class="panel">
+        <div class="admin-row">
+          <h2 style="margin:0">Wyniki (widoczne tylko dla organizatorów)</h2>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-small" id="toggle-open">${status.open ? "Zakończ głosowanie" : "Wznów głosowanie"}</button>
+            <button class="btn btn-ghost btn-small" id="back">Wróć</button>
+          </div>
+        </div>
+        <p style="margin-top:8px">Głosowanie: <b>${status.open ? "trwa" : "zakończone"}</b> · oddanych głosów: <b>${total}</b></p>
+        <table class="results">
+          <thead><tr><th>#</th><th>SCREEN</th><th>AUTOR</th><th class="hide-mobile"></th><th>GŁOSY</th></tr></thead>
+          <tbody>${rows.map((r, i) => `<tr>
+            <td class="num">${i + 1}</td>
+            <td><img src="${esc(all[r.file])}" alt="${esc(r.file)}" data-full="${esc(all[r.file])}"></td>
+            <td>${esc(r.author)}</td>
+            <td class="hide-mobile" style="width:30%"><div class="bar"><div style="width:${(Number(r.votes) / max) * 100}%"></div></div></td>
+            <td class="num">${Number(r.votes)}</td></tr>`).join("")}</tbody>
+        </table>
+      </section>`);
+      view.querySelectorAll("[data-full]").forEach((im) => im.onclick = () => openLightbox(im.dataset.full));
+      $("back").onclick = () => start();
+      $("toggle-open").onclick = async () => {
+        const close = status.open;
+        if (close && !confirm("Zakończyć głosowanie? Nikt nie będzie mógł już głosować.")) return;
+        await api.setOpen(!close); showResults();
+      };
+    } catch (e) { message("Nie udało się wczytać wyników", esc(errText(e)), `<button class="btn btn-gold" onclick="location.reload()">Wróć</button>`); }
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
