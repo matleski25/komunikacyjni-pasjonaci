@@ -10,13 +10,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --gold: #FFDB00;
-    --gold-soft: #ffe873;
+    --gold: #ffffff;
+    --gold-soft: #ffffff;
     --ink: #fff7f2;
     --ink-dim: #f3d6d0;
     --glass: rgba(40, 4, 10, .55);
     --glass-strong: rgba(30, 2, 8, .78);
-    --line: rgba(255, 219, 0, .35);
+    --line: rgba(255, 255, 255, .28);
     --red: #e0233b;
     --green: #1f9d55;
     --radius: 18px;
@@ -41,10 +41,9 @@
   .brand h1 {
     font-family: "Bebas Neue", "Nunito", sans-serif; font-weight: 400; font-size: clamp(36px, 6vw, 60px);
     letter-spacing: .04em; margin: 0; line-height: 1; color: #fff;
-    text-shadow: 0 2px 0 #8a0a1c, 0 0 24px rgba(255, 219, 0, .45);
+    text-shadow: 0 2px 0 #8a0a1c, 0 0 24px rgba(255, 255, 255, .35);
   }
-  .user { display: flex; align-items: center; gap: 10px; background: var(--glass); border: 1px solid var(--line);
-    padding: 6px 8px 6px 14px; border-radius: 999px; backdrop-filter: blur(8px); font-weight: 600; }
+  .user { display: flex; align-items: center; }
   .user[hidden] { display: none; }
 
   .panel { margin: 28px auto 0; background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius);
@@ -61,7 +60,7 @@
   .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   .btn[disabled] { opacity: .6; cursor: wait; transform: none; }
   .btn-discord { background: #5865F2; color: #fff; font-size: 18px; padding: 15px 26px; }
-  .btn-gold { background: var(--gold); color: #3a0008; }
+  .btn-gold { background: #fff; color: #3a0008; }
   .btn-ghost { background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid rgba(255,255,255,.25); }
   .btn-small { padding: 7px 12px; font-size: 13px; border-radius: 999px; }
   .btn-yes { background: var(--green); color: #fff; min-width: 130px; }
@@ -69,27 +68,32 @@
 
   /* pojedynek */
   .round-head { text-align: center; margin-top: 26px; }
-  .round-head .label { display: inline-block; font-weight: 800; letter-spacing: .12em; font-size: 13px;
+  .round-head .label { display: inline-block; font-weight: 800; letter-spacing: .08em; font-size: 15px; font-variant-numeric: tabular-nums;
     color: var(--gold); background: var(--glass-strong); border: 1px solid var(--line); padding: 6px 14px; border-radius: 999px; }
-  .round-head .label.final { font-size: 16px; padding: 8px 18px; box-shadow: 0 0 24px rgba(255,219,0,.45); }
+  .round-head .label.final { font-size: 16px; padding: 8px 18px; box-shadow: 0 0 24px rgba(255,255,255,.3); }
   .round-head h2 { margin: 12px 0 4px; font-size: clamp(20px, 3.2vw, 28px); }
   .round-head p { margin: 0; color: var(--ink-dim); }
   .progress { height: 6px; max-width: 420px; margin: 14px auto 0; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; }
-  .progress > div { height: 100%; background: linear-gradient(90deg, var(--gold), #fff3a0); border-radius: 99px; transition: width .4s; }
+  .progress > div { height: 100%; background: #fff; border-radius: 99px; transition: width .4s; }
 
   .duel { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; margin-top: 24px; }
-  .vs { font-family: "Mountains of Christmas", cursive; font-size: 40px; color: var(--gold);
-    text-shadow: 0 2px 0 #8a0a1c; }
+  .vs { font-family: "Bebas Neue", sans-serif; font-size: 54px; letter-spacing: .06em; color: #fff; line-height: 1;
+    text-shadow: 0 0 18px rgba(255,255,255,.55), 0 3px 0 #8a0a1c; }
   .card { background: var(--glass-strong); border: 1px solid rgba(255,255,255,.14); border-radius: var(--radius);
     padding: 12px; display: flex; flex-direction: column; gap: 12px; transition: transform .2s, border-color .2s, box-shadow .2s;
     animation: pop .35s ease both; }
-  .card:hover { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 16px 40px rgba(0,0,0,.4); }
+  .card { cursor: pointer; padding: 10px; }
+  .card:hover, .card:focus-visible { transform: translateY(-6px) scale(1.03); border-color: #fff; outline: none;
+    box-shadow: 0 0 0 2px #fff, 0 0 34px rgba(255,255,255,.45), 0 22px 50px rgba(0,0,0,.5); }
+  .card:active { transform: translateY(-2px) scale(1.01); }
+  .card .shot img { transition: transform .35s ease, filter .35s ease; }
+  .card:hover .shot img, .card:focus-visible .shot img { transform: scale(1.06); filter: brightness(1.1) saturate(1.1); }
+  .duel:has(.card:hover) .card:not(:hover) { opacity: .65; filter: grayscale(.25); }
+  @media (hover: none) { .card:hover { transform: none; } }
   .card.single { max-width: 720px; margin: 0 auto; }
   @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
-  .shot { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #1a0206; cursor: zoom-in; padding: 0; width: 100%; }
+  .shot { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #1a0206; padding: 0; width: 100%; }
   .shot img { width: 100%; height: 100%; object-fit: contain; display: block; }
-  .shot .zoom { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px;
-    font-weight: 700; padding: 5px 9px; border-radius: 99px; }
   .card .btn { width: 100%; }
 
   /* okna */
@@ -102,8 +106,6 @@
   .dialog h3 { margin: 0; font-size: 22px; }
   .dialog p { color: var(--ink-dim); margin: 6px 0 18px; }
   .dialog .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .lightbox img { max-width: 96vw; max-height: 90vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
-  .lightbox { cursor: zoom-out; }
 
   .chosen { max-width: 520px; width: 100%; border-radius: 12px; margin: 10px auto 0; display: block; background: #1a0206; }
   .spinner { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255,255,255,.2); border-top-color: var(--gold);
@@ -115,7 +117,7 @@
   .results { width: 100%; border-collapse: collapse; margin-top: 10px; }
   .results td, .results th { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,.1); text-align: left; vertical-align: middle; }
   .results th { color: var(--gold); font-size: 13px; letter-spacing: .08em; }
-  .results img { width: 120px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; display: block; cursor: zoom-in; }
+  .results img { width: 120px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; display: block; }
   .bar { height: 10px; background: rgba(255,255,255,.12); border-radius: 99px; min-width: 80px; overflow: hidden; }
   .bar > div { height: 100%; background: var(--gold); }
   .num { font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
@@ -124,7 +126,7 @@
 
   @media (max-width: 760px) {
     .duel { grid-template-columns: 1fr; gap: 10px; }
-    .vs { text-align: center; font-size: 30px; line-height: 1; }
+    .vs { text-align: center; font-size: 40px; }
     .panel { padding: 20px; }
     .results img { width: 72px; }
     .hide-mobile { display: none; }
@@ -140,8 +142,6 @@
       <h1>KOMUNIKACYJNI PASJONACI</h1>
     </div>
     <div class="user" id="user" hidden>
-      <span id="user-name"></span>
-      <button class="btn btn-ghost btn-small" id="results-btn" hidden>Wyniki</button>
       <button class="btn btn-ghost btn-small" id="logout">Wyloguj</button>
     </div>
   </header>
@@ -151,17 +151,13 @@
   <footer>Autorzy screenów są ukryci do końca konkursu. Każdy może oddać jeden głos.</footer>
 </div>
 
-<!-- powiększenie -->
-<div class="modal lightbox" id="lightbox" hidden role="dialog" aria-label="Powiększony screen">
-  <img id="lightbox-img" alt="Powiększony screen">
-</div>
 
 <!-- potwierdzenie finału -->
 <div class="modal" id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
   <div class="dialog">
-    <h3 id="confirm-title">Czy jesteś pewien?</h3>
+    <h3 id="confirm-title">Czy wybierasz tego screena?</h3>
     <img id="confirm-img" alt="Wybrany screen">
-    <p>Oddajesz głos na ten screen jako najlepszy. Tej decyzji nie można cofnąć.</p>
+    <p id="confirm-text"></p>
     <div class="row">
       <button class="btn btn-yes" id="confirm-yes">Tak</button>
       <button class="btn btn-no" id="confirm-no">Nie</button>
@@ -253,13 +249,12 @@
   })() : null);
 
   // ------------------------------------------------------------ okna
-  function openLightbox(src) { $("lightbox-img").src = src; $("lightbox").hidden = false; }
-  $("lightbox").addEventListener("click", () => { $("lightbox").hidden = true; });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { $("lightbox").hidden = true; if (!$("confirm").hidden) $("confirm-no").click(); }
+    if (e.key === "Escape" && !$("confirm").hidden) $("confirm-no").click();
   });
-  function askConfirm(src) {
+  function askConfirm(src, title, text) {
     return new Promise((resolve) => {
+      $("confirm-title").textContent = title; $("confirm-text").textContent = text; $("confirm-text").hidden = !text;
       $("confirm-img").src = src; $("confirm").hidden = false; $("confirm-yes").focus();
       const done = (v) => { $("confirm").hidden = true; $("confirm-yes").onclick = $("confirm-no").onclick = null; resolve(v); };
       $("confirm-yes").onclick = () => done(true);
@@ -286,9 +281,8 @@
     } catch (e) { return message("Coś poszło nie tak", esc(errText(e)), retryBtn()); }
 
     $("user").hidden = false;
-    $("user-name").textContent = me.name || "Zalogowano";
-    $("results-btn").hidden = !me.is_admin;
-    $("results-btn").onclick = showResults;
+    // wyniki: organizator dopisuje #wyniki do adresu strony
+    if (me.is_admin && location.hash === "#wyniki") return showResults();
     $("logout").onclick = async () => { await api.logout(); location.reload(); };
 
     if (me.voted) return showVoted();
@@ -307,7 +301,7 @@
 
   function showLogin() {
     show(`<section class="panel center">
-      <h2>Wybierz najładniejszy screen! 📸</h2>
+      <h2>Wybierz najładniejszy screen!</h2>
       <p>Zobaczysz po dwa screeny naraz. Wybierasz ładniejszy, a on walczy z kolejnym, aż do finału.
          W finale wskazujesz zwycięzcę. Autorzy są ukryci, a na własny screen nie da się zagłosować.</p>
       <p>Żeby przeglądać i głosować, zaloguj się przez Discord.</p>
@@ -355,9 +349,7 @@
 
       show(`
         <div class="round-head">
-          ${isFinal ? `<span class="label final">🏆 FINAŁ</span>` : `<span class="label">POJEDYNEK ${st.next} Z ${total}</span>`}
-          <h2>${isFinal ? "Który screen jest najlepszy?" : "Który screen jest ładniejszy?"}</h2>
-          <p>${isFinal ? "Twój wybór zostanie oddany jako głos." : "Wybrany screen przejdzie do kolejnego pojedynku."}</p>
+          ${isFinal ? `<span class="label final">🏆 FINAŁ</span>` : `<span class="label">${st.next} / ${total}</span>`}
           <div class="progress" aria-hidden="true"><div style="width:${(done / total) * 100}%"></div></div>
         </div>
         <div class="duel">
@@ -369,12 +361,8 @@
     };
 
     const card = (id, letter) => `
-      <article class="card">
-        <button class="shot" data-zoom="${id}" aria-label="Powiększ screen ${letter}">
-          <img src="${esc(src(id))}" alt="Screen ${letter}" loading="eager">
-          <span class="zoom">🔍 Powiększ</span>
-        </button>
-        <button class="btn btn-gold" data-pick="${id}">Wybieram ten</button>
+      <article class="card" data-pick="${id}" tabindex="0" role="button" aria-label="Wybierz screen ${letter}">
+        <div class="shot"><img src="${esc(src(id))}" alt="Screen ${letter}" loading="eager"></div>
       </article>`;
 
     const renderSingle = () => {
@@ -382,34 +370,39 @@
       show(`
         <div class="round-head">
           <span class="label final">🏆 FINAŁ</span>
-          <h2>Został tylko jeden screen do wyboru</h2>
-          <p>Możesz oddać na niego głos.</p>
         </div>
         <div class="duel" style="grid-template-columns:1fr">${card(id, "A").replace('class="card"', 'class="card single"')}</div>`);
       bindCards(true);
     };
 
     const bindCards = (isFinal) => {
-      view.querySelectorAll("[data-zoom]").forEach((b) => b.onclick = () => openLightbox(src(+b.dataset.zoom)));
-      view.querySelectorAll("[data-pick]").forEach((b) => b.onclick = async () => {
+      let busy = false;
+      view.querySelectorAll("[data-pick]").forEach((b) => {
+        b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.click(); } };
+        b.onclick = async () => {
+        if (busy) return;
         const id = +b.dataset.pick;
+        busy = true;
+        const ok = isFinal
+          ? await askConfirm(src(id), "Czy jesteś pewien?", "To Twój ostateczny głos na najlepszy screen. Tej decyzji nie można cofnąć.")
+          : await askConfirm(src(id), "Czy wybierasz tego screena?", "");
+        if (!ok) { busy = false; return; } // "Nie" – zostajemy przy tej parze
         if (!isFinal) {
           st.champion = id; st.next += 1; store.set(key, st);
           window.scrollTo({ top: 0, behavior: "smooth" });
           return render();
         }
-        if (!(await askConfirm(src(id)))) return; // "Nie" – zostajemy przy finale
-        view.querySelectorAll("button").forEach((x) => x.disabled = true);
         try {
           await api.vote(id);
           store.del(key);
           me.voted = true; me.my_file = byId[id].file;
           showVoted();
         } catch (e) {
-          view.querySelectorAll("button").forEach((x) => x.disabled = false);
+          busy = false;
           const box = document.createElement("p"); box.className = "error"; box.textContent = "Nie udało się oddać głosu: " + errText(e);
           view.prepend(box);
         }
+      };
       });
     };
 
@@ -444,8 +437,7 @@
             <td class="num">${Number(r.votes)}</td></tr>`).join("")}</tbody>
         </table>
       </section>`);
-      view.querySelectorAll("[data-full]").forEach((im) => im.onclick = () => openLightbox(im.dataset.full));
-      $("back").onclick = () => start();
+      $("back").onclick = () => { history.replaceState(null, "", location.pathname); start(); };
       $("toggle-open").onclick = async () => {
         const close = status.open;
         if (close && !confirm("Zakończyć głosowanie? Nikt nie będzie mógł już głosować.")) return;
@@ -454,6 +446,7 @@
     } catch (e) { message("Nie udało się wczytać wyników", esc(errText(e)), `<button class="btn btn-gold" onclick="location.reload()">Wróć</button>`); }
   }
 
+  window.addEventListener("hashchange", () => { if (location.hash === "#wyniki") start(); });
   start();
 })();
 </script>
