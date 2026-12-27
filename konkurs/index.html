@@ -88,14 +88,18 @@
   .card:hover, .card:focus-visible { transform: translateY(-6px) scale(1.03); border-color: #fff; outline: none;
     box-shadow: 0 0 0 2px #fff, 0 0 34px rgba(255,255,255,.45), 0 22px 50px rgba(0,0,0,.5); }
   .card:active { transform: translateY(-2px) scale(1.01); }
-  .card .shot img { transition: transform .35s ease, filter .35s ease; }
-  .card:hover .shot img, .card:focus-visible .shot img { transform: scale(1.06); filter: brightness(1.1) saturate(1.1); }
+  .card .shot .pic { transition: transform .35s ease, filter .35s ease; }
+  .card:hover .shot .pic, .card:focus-visible .shot .pic { transform: scale(1.06); filter: brightness(1.1) saturate(1.1); }
   .duel:has(.card:hover) .card:not(:hover) { opacity: .65; filter: grayscale(.25); }
   @media (hover: none) { .card:hover { transform: none; } }
   .card.single { max-width: 720px; margin: 0 auto; }
   @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
   .shot { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #1a0206; padding: 0; width: 100%; }
-  .shot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .pic { width: 100%; height: 100%; background: center / contain no-repeat; display: block; }
+  /* utrudnienie pobierania: brak zaznaczania, przeciągania i menu „zapisz obraz” */
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .pic, .chosen, #confirm-img { -webkit-user-drag: none; pointer-events: none; }
+  @media print { body { display: none !important; } }
   .card .btn { width: 100%; }
 
   /* okna */
@@ -104,12 +108,13 @@
   .modal[hidden] { display: none; }
   .dialog { width: min(520px, 100%); background: #3a0610; border: 1px solid var(--line); border-radius: var(--radius);
     padding: 24px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .25s ease both; }
-  .dialog img { width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px; background: #1a0206; margin: 14px 0; }
+  .dialog .pic { width: 100%; height: 240px; border-radius: 10px; background-color: #1a0206; margin: 14px 0; }
   .dialog h3 { margin: 0; font-size: 22px; }
   .dialog p { color: var(--ink-dim); margin: 6px 0 18px; }
   .dialog .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 
-  .chosen { max-width: 520px; width: 100%; border-radius: 12px; margin: 10px auto 0; display: block; background: #1a0206; }
+  .chosen { max-width: 520px; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; margin: 10px auto 0; display: block;
+    background-color: #1a0206; }
   .spinner { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255,255,255,.2); border-top-color: var(--gold);
     animation: spin 1s linear infinite; margin: 10px auto 16px; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -216,7 +221,7 @@
 <div class="modal" id="confirm" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
   <div class="dialog">
     <h3 id="confirm-title">Czy wybierasz tego screena?</h3>
-    <img id="confirm-img" alt="Wybrany screen">
+    <div id="confirm-img" class="pic" role="img" aria-label="Wybrany screen"></div>
     <p id="confirm-text"></p>
     <div class="row">
       <button class="btn btn-yes" id="confirm-yes">Tak</button>
@@ -294,6 +299,12 @@
     del(k) { try { localStorage.removeItem(k); } catch {} },
   };
   let timer = null;
+  const bg = (u) => `url("${String(u).replace(/["\\\n]/g, "")}")`;
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("dragstart", (e) => e.preventDefault());
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && ["s", "p"].includes(e.key.toLowerCase())) e.preventDefault();
+  });
   function show(html) { if (timer) { clearInterval(timer); timer = null; } view.innerHTML = html; }
   function message(title, text, extra = "") {
     show(`<section class="panel center"><h2>${title}</h2><p>${text}</p>${extra}</section>`);
@@ -323,7 +334,7 @@
       results: () => rpc("konkurs_results"),
       setOpen: (open) => rpc("konkurs_set_open", { p_open: open }),
       async urls(files) {
-        const { data, error } = await sb.storage.from(cfg.bucket || "konkurs").createSignedUrls(files, 60 * 60 * 3);
+        const { data, error } = await sb.storage.from(cfg.bucket || "konkurs").createSignedUrls(files, 60 * 60);
         if (error) throw error;
         const map = {}; data.forEach((d) => { map[d.path] = d.signedUrl; }); return map;
       },
@@ -337,7 +348,7 @@
   function askConfirm(src, title, text) {
     return new Promise((resolve) => {
       $("confirm-title").textContent = title; $("confirm-text").textContent = text; $("confirm-text").hidden = !text;
-      $("confirm-img").src = src; $("confirm").hidden = false; $("confirm-yes").focus();
+      $("confirm-img").style.backgroundImage = bg(src); $("confirm").hidden = false; $("confirm-yes").focus();
       const done = (v) => { $("confirm").hidden = true; $("confirm-yes").onclick = $("confirm-no").onclick = null; resolve(v); };
       $("confirm-yes").onclick = () => done(true);
       $("confirm-no").onclick = () => done(false);
@@ -458,7 +469,7 @@
     const src = me.my_file && urls[me.my_file];
     const finish = (u) => message("Dziękujemy za głos! 🎄",
       "Twój głos został zapisany. Wyniki ogłosi administracja na Discordzie.",
-      u ? `<img class="chosen" src="${esc(u)}" alt="Twój wybór">` : "");
+      u ? `<div class="chosen pic" role="img" aria-label="Twój wybór" style="background-image:${esc(bg(u))}"></div>` : "");
     if (src || !me.my_file) return finish(src);
     api.urls([me.my_file]).then((m) => finish(m[me.my_file])).catch(() => finish(null));
   }
@@ -552,7 +563,7 @@
 
     const card = (id, letter) => `
       <article class="card" data-pick="${id}" tabindex="0" role="button" aria-label="Wybierz screen ${letter}">
-        <div class="shot"><img src="${esc(src(id))}" alt="Screen ${letter}" loading="eager"></div>
+        <div class="shot"><div class="pic" role="img" aria-label="Screen ${letter}" style="background-image:${esc(bg(src(id)))}"></div></div>
       </article>`;
 
     const renderSingle = () => {
