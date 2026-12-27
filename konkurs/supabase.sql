@@ -25,6 +25,15 @@ create table if not exists public.konkurs_settings (
 );
 insert into public.konkurs_settings (id) values (1) on conflict do nothing;
 
+-- Termin głosowania: cała polska doba 28 grudnia (czas Warszawy).
+-- Zmiana terminu: update public.konkurs_settings set starts_at = '…', ends_at = '…';
+alter table public.konkurs_settings add column if not exists starts_at timestamptz;
+alter table public.konkurs_settings add column if not exists ends_at   timestamptz;
+update public.konkurs_settings set
+  starts_at = coalesce(starts_at, timestamptz '2026-12-28 00:00:00 Europe/Warsaw'),
+  ends_at   = coalesce(ends_at,   timestamptz '2026-12-29 00:00:00 Europe/Warsaw')
+where id = 1;
+
 -- RLS bez żadnych polityk = przeglądarka nie ma bezpośredniego dostępu do tych tabel.
 -- Wszystko idzie przez funkcje poniżej, które pilnują zasad.
 alter table public.konkurs_screens  enable row level security;
@@ -53,6 +62,27 @@ returns boolean language sql stable security definer set search_path = public as
                   && public.konkurs_my_names(), false)
 $$;
 
+-- ---------------------------------------------------------------- termin
+
+-- 'przed', 'trwa' albo 'po' (wyłączone ręcznie głosowanie = 'po')
+create or replace function public.konkurs_phase()
+returns text language sql stable security definer set search_path = public as $$
+  select case
+    when not s.open                                   then 'po'
+    when s.starts_at is not null and now() < s.starts_at then 'przed'
+    when s.ends_at   is not null and now() >= s.ends_at  then 'po'
+    else 'trwa' end
+  from public.konkurs_settings s where s.id = 1
+$$;
+
+-- Termin dla strony (także przed zalogowaniem – do odliczania).
+create or replace function public.konkurs_window()
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('starts_at', s.starts_at, 'ends_at', s.ends_at,
+                           'now', now(), 'phase', public.konkurs_phase())
+  from public.konkurs_settings s where s.id = 1
+$$;
+
 -- ---------------------------------------------------------------- dla strony
 
 -- Stan: czy głosowanie trwa, czy już głosowałem, czy jestem adminem.
@@ -64,7 +94,8 @@ begin
   select s.file into v from public.konkurs_votes kv
     join public.konkurs_screens s on s.id = kv.screen_id where kv.voter_id = auth.uid();
   return json_build_object(
-    'open',     (select open from public.konkurs_settings where id = 1),
+    'open',     public.konkurs_phase() = 'trwa',
+    'phase',    public.konkurs_phase(),
     'voted',    v.file is not null,
     'my_file',  v.file,
     'is_admin', public.konkurs_is_admin(),
@@ -77,6 +108,9 @@ create or replace function public.konkurs_pool()
 returns table (id int, file text) language plpgsql stable security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'Zaloguj się przez Discord'; end if;
+  if public.konkurs_phase() = 'przed' and not public.konkurs_is_admin() then
+    raise exception 'Głosowanie jeszcze się nie rozpoczęło';
+  end if;
   return query
     select s.id, s.file from public.konkurs_screens s
     where not (rtrim(lower(s.author), '. ') = any (public.konkurs_my_names()))
@@ -89,9 +123,8 @@ returns json language plpgsql security definer set search_path = public as $$
 declare a text;
 begin
   if auth.uid() is null then raise exception 'Zaloguj się przez Discord'; end if;
-  if not (select open from public.konkurs_settings where id = 1) then
-    raise exception 'Głosowanie jest zakończone';
-  end if;
+  if public.konkurs_phase() = 'przed' then raise exception 'Głosowanie jeszcze się nie rozpoczęło'; end if;
+  if public.konkurs_phase() = 'po' then raise exception 'Głosowanie jest zakończone'; end if;
   select author into a from public.konkurs_screens where id = p_screen;
   if a is null then raise exception 'Nie ma takiego screena'; end if;
   if rtrim(lower(a), '. ') = any (public.konkurs_my_names()) then
@@ -127,6 +160,9 @@ begin
 end $$;
 
 -- Funkcje tylko dla zalogowanych.
+revoke all on function public.konkurs_phase(), public.konkurs_window() from public;
+grant execute on function public.konkurs_window() to anon, authenticated;
+grant execute on function public.konkurs_phase() to authenticated;
 revoke all on function public.konkurs_my_names(), public.konkurs_is_admin(), public.konkurs_status(),
   public.konkurs_pool(), public.konkurs_vote(int), public.konkurs_results(),
   public.konkurs_set_open(boolean) from public, anon;
@@ -135,10 +171,18 @@ grant execute on function public.konkurs_status(), public.konkurs_pool(), public
 
 -- ---------------------------------------------------------------- schowek na screeny
 
+-- Screeny widać dopiero od startu głosowania (organizatorzy – zawsze).
+create or replace function public.konkurs_screens_visible()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.konkurs_phase() <> 'przed' or public.konkurs_is_admin()
+$$;
+revoke all on function public.konkurs_screens_visible() from public, anon;
+grant execute on function public.konkurs_screens_visible() to authenticated;
+
 -- Prywatny bucket: screeny widzą tylko zalogowani (strona pobiera czasowe linki).
 insert into storage.buckets (id, name, public) values ('konkurs', 'konkurs', false)
   on conflict (id) do update set public = false;
 
 drop policy if exists "konkurs: zalogowani oglądają" on storage.objects;
 create policy "konkurs: zalogowani oglądają" on storage.objects
-  for select to authenticated using (bucket_id = 'konkurs');
+  for select to authenticated using (bucket_id = 'konkurs' and public.konkurs_screens_visible());
