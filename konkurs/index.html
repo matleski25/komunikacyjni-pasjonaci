@@ -82,7 +82,8 @@
   .card { background: var(--glass-strong); border: 1px solid rgba(255,255,255,.14); border-radius: var(--radius);
     padding: 12px; display: flex; flex-direction: column; gap: 12px; transition: transform .2s, border-color .2s, box-shadow .2s;
     animation: pop .35s ease both; }
-  .card { cursor: pointer; padding: 10px; }
+  .card { cursor: pointer; padding: 4px; border-radius: 14px; }
+  .card .shot { border-radius: 10px; }
   .card:hover, .card:focus-visible { transform: translateY(-6px) scale(1.03); border-color: #fff; outline: none;
     box-shadow: 0 0 0 2px #fff, 0 0 34px rgba(255,255,255,.45), 0 22px 50px rgba(0,0,0,.5); }
   .card:active { transform: translateY(-2px) scale(1.01); }
