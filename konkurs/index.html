@@ -100,6 +100,13 @@
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .pic, .chosen, #confirm-img { -webkit-user-drag: none; pointer-events: none; }
   @media print { body { display: none !important; } }
+  /* zasłona przy próbie zrzutu ekranu / wyjściu ze strony */
+  #guard { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center;
+    background: rgba(8, 0, 2, .97); color: #fff; opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+  #guard div { font-family: "Bebas Neue", sans-serif; font-size: 34px; letter-spacing: .05em; }
+  #guard p { margin: 8px 0 0; color: var(--ink-dim); font: 600 15px "Nunito", sans-serif; letter-spacing: 0; }
+  body.guard #guard { opacity: 1; visibility: visible; transition: none; }
+  body.guard .pic { filter: blur(30px) brightness(.1) !important; transition: none !important; }
   .card .btn { width: 100%; }
 
   /* okna */
@@ -230,6 +237,8 @@
   </div>
 </div>
 
+<div id="guard" aria-hidden="true"><div>🔒 Screeny są ukryte<p>Wróć do strony, żeby głosować dalej.</p></div></div>
+
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <script>
@@ -305,6 +314,30 @@
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && ["s", "p"].includes(e.key.toLowerCase())) e.preventDefault();
   });
+  // --- zaciemnianie przy próbie zrzutu ekranu ---
+  // Przeglądarka nie widzi samego zrzutu, więc reagujemy na typowe sygnały:
+  // klawisz PrintScreen, Win/Cmd (Win+Shift+S, Cmd+Shift+3/4/5), utrata fokusu (Wycinanie, inne narzędzia), schowanie karty.
+  (function screenshotGuard() {
+    let offTimer = null;
+    const hasShots = () => !!document.querySelector(".pic");
+    const on = () => { clearTimeout(offTimer); if (hasShots()) document.body.classList.add("guard"); };
+    const off = (delay = 250) => { clearTimeout(offTimer); offTimer = setTimeout(() => {
+      if (document.hasFocus() && !document.hidden) document.body.classList.remove("guard"); }, delay); };
+    window.addEventListener("blur", on);
+    window.addEventListener("focus", () => off(400));
+    document.addEventListener("visibilitychange", () => (document.hidden ? on() : off(400)));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "PrintScreen" || e.key === "Meta" || e.key === "OS" || e.metaKey || (e.shiftKey && e.key === "Meta")) on();
+    }, true);
+    document.addEventListener("keyup", (e) => {
+      if (e.key === "PrintScreen") {
+        on();
+        try { navigator.clipboard && navigator.clipboard.writeText("Zrzuty ekranu są wyłączone na tej stronie.").catch(() => {}); } catch {}
+        off(2500);
+      } else if (e.key === "Meta" || e.key === "OS") off(1500);
+    }, true);
+  })();
+
   function show(html) { if (timer) { clearInterval(timer); timer = null; } view.innerHTML = html; }
   function message(title, text, extra = "") {
     show(`<section class="panel center"><h2>${title}</h2><p>${text}</p>${extra}</section>`);
