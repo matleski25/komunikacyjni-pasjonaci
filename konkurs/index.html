@@ -391,35 +391,12 @@
   }
 
   // ------------------------------------------------------------ turniej
-  // Każdy z każdym: wszystkie pary w losowej kolejności, potem finał dwóch screenów z największą liczbą wygranych.
-  function makePairs(ids) {
+  // Każdy z każdym bez powtórek: każda para pokazuje się tylko raz, a pojedynek dwóch liderów
+  // jest odkładany na koniec i rozgrywany dopiero jako FINAŁ (więc finał nie powtarza żadnej pary).
+  function allPairs(ids) {
     const all = [];
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) all.push([ids[i], ids[j]]);
-    // losujemy kolejność tak, żeby ten sam screen nie pojawiał się dwa razy z rzędu
-    let best = null, bestScore = Infinity;
-    for (let t = 0; t < 500 && bestScore > 0; t++) {
-      const left = shuffle(all), o = [];
-      let score = 0;
-      while (left.length) {
-        const last = o[o.length - 1] || [];
-        let k = left.findIndex((p) => !p.some((x) => last.includes(x)));
-        if (k < 0) { k = 0; score++; }
-        o.push(left.splice(k, 1)[0]);
-      }
-      if (score < bestScore) { best = o; bestScore = score; }
-    }
-    return best.map((p) => (Math.random() < 0.5 ? p : [p[1], p[0]]));
-  }
-
-  function pickFinalists(ids, wins, beat) {
-    const order = shuffle(ids).sort((x, y) => (wins[y] || 0) - (wins[x] || 0));
-    const top = order[0];
-    const restScore = wins[order[1]] || 0;
-    const tied = order.slice(1).filter((id) => (wins[id] || 0) === restScore);
-    // przy remisie o 2. miejsce wygrywa ten, kto pokonał lidera; dalej – losowo
-    const second = tied.find((id) => beat[id + ">" + top]) ?? tied[0];
-    // jeśli remis o 1. miejsce (np. dwóch z tyloma samymi wygranymi) – i tak obaj trafiają do finału
-    return [top, second];
+    return shuffle(all);
   }
 
   function enterFinal() {
@@ -429,38 +406,67 @@
   }
 
   function runTournament() {
-    const key = "konkurs-kazdy-z-kazdym-" + (me.name || "x");
+    const key = "konkurs-bez-powtorek-" + (me.name || "x");
     const ids = screens.map((s) => s.id);
+    const same = (p, q) => p && q && p.includes(q[0]) && p.includes(q[1]);
+    const pairOk = (p) => Array.isArray(p) && p.length === 2 && p.every((id) => ids.includes(id)) && p[0] !== p[1];
+    const totalPairs = (ids.length * (ids.length - 1)) / 2;
     let st = store.get(key);
-    const pairOk = (p) => Array.isArray(p) && p.length === 2 && p.every((id) => ids.includes(id));
-    const valid = st && Array.isArray(st.pairs) && st.pairs.length === (ids.length * (ids.length - 1)) / 2
-      && st.pairs.every(pairOk) && Number.isInteger(st.idx) && st.idx >= 0 && st.idx <= st.pairs.length
-      && st.wins && st.beat;
+    const valid = st && Array.isArray(st.left) && st.left.every(pairOk) && Number.isInteger(st.done)
+      && st.done + st.left.length + (st.cur && !st.final ? 1 : 0) <= totalPairs
+      && (!st.cur || pairOk(st.cur)) && st.wins && st.beat;
     if (!valid) {
-      st = { pairs: ids.length > 2 ? makePairs(ids) : [], idx: 0, wins: {}, beat: {} };
+      st = { left: ids.length > 2 ? allPairs(ids) : [], done: 0, cur: null, final: false, last: [], wins: {}, beat: {} };
+      if (ids.length === 2) { st.cur = ids.slice(); st.final = true; }
       store.set(key, st);
     }
     const byId = Object.fromEntries(screens.map((s) => [s.id, s]));
     const src = (id) => urls[byId[id].file];
 
+    // ranking: więcej wygranych wyżej; remis – kto pokonał kogo, dalej losowo
+    const ranking = () => {
+      const r = shuffle(ids).sort((x, y) => (st.wins[y] || 0) - (st.wins[x] || 0));
+      for (let i = 0; i + 1 < r.length; i++) {
+        const x = r[i], y = r[i + 1];
+        if ((st.wins[x] || 0) === (st.wins[y] || 0) && st.beat[y + ">" + x]) { r[i] = y; r[i + 1] = x; }
+      }
+      return r;
+    };
+
+    // wybór kolejnej pary
+    const advance = () => {
+      const r = ranking(), pos = Object.fromEntries(r.map((id, i) => [id, i]));
+      const top3 = r.slice(0, ids.length >= 5 ? 3 : 2);
+      // pojedynki między obecnymi liderami (TOP 3, przy małej liczbie screenów TOP 2) czekają na koniec
+      const cand = st.left.filter((p) => !(top3.includes(p[0]) && top3.includes(p[1])));
+      if (!cand.length || st.left.length <= 1) {
+        // FINAŁ: najwyżej w rankingu para, która jeszcze się nie spotkała (nigdy nie powtarza pary)
+        const best = st.left.slice().sort((p, q) => (pos[p[0]] + pos[p[1]]) - (pos[q[0]] + pos[q[1]])
+          || Math.min(pos[p[0]], pos[p[1]]) - Math.min(pos[q[0]], pos[q[1]]))[0];
+        st.left = [];
+        st.cur = Math.random() < 0.5 ? best : [best[1], best[0]]; st.final = true;
+      } else {
+        // najpierw pary słabszych screenów; ten sam screen nie dwa razy z rzędu (jeśli się da)
+        const w = (p) => (p.some((x) => st.last.includes(x)) ? 1000 : 0) - (pos[p[0]] + pos[p[1]]);
+        let best = cand[0];
+        for (const p of cand) if (w(p) < w(best)) best = p;
+        st.left.splice(st.left.indexOf(best), 1);
+        st.cur = Math.random() < 0.5 ? best : [best[1], best[0]];
+      }
+      store.set(key, st);
+    };
+
     const render = () => {
       if (ids.length === 1) return renderSingle();
-      const total = st.pairs.length;
-      const isFinal = st.idx >= total;
-      let pair;
-      if (isFinal) {
-        pair = ids.length === 2 ? ids.slice() : pickFinalists(ids, st.wins, st.beat);
-        if (Math.random() < 0.5) pair.reverse();
-      } else {
-        pair = st.pairs[st.idx];
-        const nx = st.pairs[st.idx + 1];
-        if (nx) nx.forEach((id) => { const im = new Image(); im.src = src(id); });
-      }
+      if (!st.cur) advance();
+      const isFinal = st.final;
+      const pair = st.cur;
+      const total = Math.max(totalPairs - 1, st.done + 1);
 
       show(`
         <div class="round-head">
-          ${isFinal ? `<span class="label final">🏆 FINAŁ</span>` : `<span class="label">${st.idx + 1} / ${total}</span>`}
-          <div class="progress" aria-hidden="true"><div style="width:${total ? (Math.min(st.idx, total) / total) * 100 : 100}%"></div></div>
+          ${isFinal ? `<span class="label final">🏆 FINAŁ</span>` : `<span class="label">${st.done + 1} / ${total}</span>`}
+          <div class="progress" aria-hidden="true"><div style="width:${isFinal ? 100 : (st.done / total) * 100}%"></div></div>
         </div>
         <div class="duel">
           ${card(pair[0], "A")}
@@ -503,7 +509,7 @@
           const loser = pair.find((x) => x !== id);
           st.wins[id] = (st.wins[id] || 0) + 1;
           st.beat[id + ">" + loser] = true;
-          st.idx += 1; store.set(key, st);
+          st.done += 1; st.last = pair.slice(); st.cur = null; store.set(key, st);
           window.scrollTo({ top: 0, behavior: "smooth" });
           return render();
         }
