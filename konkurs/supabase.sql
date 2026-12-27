@@ -33,14 +33,14 @@ alter table public.konkurs_settings enable row level security;
 
 -- ---------------------------------------------------------------- kim jest zalogowana osoba
 
--- Wszystkie identyfikatory Discord zalogowanej osoby (małymi literami):
+-- Wszystkie identyfikatory Discord zalogowanej osoby (małymi literami, bez kropek na końcu):
 -- username, nazwa wyświetlana (global_name) i ID konta.
 create or replace function public.konkurs_my_names()
 returns text[] language sql stable security definer set search_path = public as $$
   select array_remove(array[
-           lower(nullif(u.raw_user_meta_data->>'full_name', '')),
-           lower(nullif(split_part(u.raw_user_meta_data->>'name', '#', 1), '')),
-           lower(nullif(u.raw_user_meta_data->'custom_claims'->>'global_name', '')),
+           rtrim(lower(nullif(u.raw_user_meta_data->>'full_name', '')), '. '),
+           rtrim(lower(nullif(split_part(u.raw_user_meta_data->>'name', '#', 1), '')), '. '),
+           rtrim(lower(nullif(u.raw_user_meta_data->'custom_claims'->>'global_name', '')), '. '),
            nullif(u.raw_user_meta_data->>'provider_id', '')
          ], null)
   from auth.users u where u.id = auth.uid()
@@ -48,7 +48,7 @@ $$;
 
 create or replace function public.konkurs_is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
-  select coalesce((select array(select lower(x) from unnest(s.admins) x)
+  select coalesce((select array(select rtrim(lower(x), '. ') from unnest(s.admins) x)
                    from public.konkurs_settings s where s.id = 1)
                   && public.konkurs_my_names(), false)
 $$;
@@ -79,7 +79,7 @@ begin
   if auth.uid() is null then raise exception 'Zaloguj się przez Discord'; end if;
   return query
     select s.id, s.file from public.konkurs_screens s
-    where not (lower(s.author) = any (public.konkurs_my_names()))
+    where not (rtrim(lower(s.author), '. ') = any (public.konkurs_my_names()))
     order by s.id;
 end $$;
 
@@ -94,7 +94,7 @@ begin
   end if;
   select author into a from public.konkurs_screens where id = p_screen;
   if a is null then raise exception 'Nie ma takiego screena'; end if;
-  if lower(a) = any (public.konkurs_my_names()) then
+  if rtrim(lower(a), '. ') = any (public.konkurs_my_names()) then
     raise exception 'Nie możesz głosować na własny screen';
   end if;
   if exists (select 1 from public.konkurs_votes where voter_id = auth.uid()) then
