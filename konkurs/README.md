@@ -4,7 +4,8 @@ Darmowa strona: **GitHub Pages** (sama strona) + **Supabase** (logowanie Discord
 
 Jak działa:
 - wejście i głosowanie tylko po zalogowaniu przez Discord,
-- strona pokazuje dwa losowe screeny, wybrany walczy z kolejnym, aż do **finału**,
+- strona pokazuje po dwa screeny i **każdy mierzy się z każdym** (przy 7 screenach: 21 par,
+  autor: 15, bo nie widzi swojego); dwa z największą liczbą wygranych trafiają do **finału**,
 - przed oddaniem głosu w finale pyta „Czy jesteś pewien? Tak / Nie”,
 - autorzy są **ukryci** – nicki autorów są tylko w bazie Supabase, nigdy w przeglądarce,
 - autor nie widzi swojego screena i nie może na niego zagłosować (sprawdza to serwer),

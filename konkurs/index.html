@@ -303,8 +303,8 @@
   function showLogin() {
     show(`<section class="panel center">
       <h2>Wybierz najładniejszy screen!</h2>
-      <p>Zobaczysz po dwa screeny naraz. Wybierasz ładniejszy, a on walczy z kolejnym, aż do finału.
-         W finale wskazujesz zwycięzcę. Autorzy są ukryci, a na własny screen nie da się zagłosować.</p>
+      <p>Zobaczysz po dwa screeny naraz i wybierasz ładniejszy. Każdy screen zmierzy się z każdym,
+         a dwa z największą liczbą wygranych trafią do finału, w którym wskazujesz zwycięzcę. Autorzy są ukryci, a na własny screen nie da się zagłosować.</p>
       <p>Żeby przeglądać i głosować, zaloguj się przez Discord.</p>
       <button class="btn btn-discord" id="login">
         <svg width="24" height="18" viewBox="0 0 71 55" aria-hidden="true"><path fill="currentColor" d="M60.1 4.9A58.5 58.5 0 0 0 45.6.4a40 40 0 0 0-1.9 3.8 54 54 0 0 0-16.2 0A40 40 0 0 0 25.6.4 58.4 58.4 0 0 0 11 4.9C1.6 18.7-.9 32.1.3 45.4a59 59 0 0 0 17.9 9 44 44 0 0 0 3.8-6.2 38 38 0 0 1-6-2.9l1.5-1.1a42 42 0 0 0 36 0l1.5 1.1a38 38 0 0 1-6 2.9 44 44 0 0 0 3.8 6.2 58.8 58.8 0 0 0 17.9-9c1.5-15.4-2.5-28.7-10.6-40.5ZM23.7 37.3c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.8 7.2-6.4 7.2Zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.8 7.2-6.4 7.2Z"/></svg>
@@ -327,38 +327,77 @@
   }
 
   // ------------------------------------------------------------ turniej
+  // Każdy z każdym: wszystkie pary w losowej kolejności, potem finał dwóch screenów z największą liczbą wygranych.
+  function makePairs(ids) {
+    const all = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) all.push([ids[i], ids[j]]);
+    // losujemy kolejność tak, żeby ten sam screen nie pojawiał się dwa razy z rzędu
+    let best = null, bestScore = Infinity;
+    for (let t = 0; t < 500 && bestScore > 0; t++) {
+      const left = shuffle(all), o = [];
+      let score = 0;
+      while (left.length) {
+        const last = o[o.length - 1] || [];
+        let k = left.findIndex((p) => !p.some((x) => last.includes(x)));
+        if (k < 0) { k = 0; score++; }
+        o.push(left.splice(k, 1)[0]);
+      }
+      if (score < bestScore) { best = o; bestScore = score; }
+    }
+    return best.map((p) => (Math.random() < 0.5 ? p : [p[1], p[0]]));
+  }
+
+  function pickFinalists(ids, wins, beat) {
+    const order = shuffle(ids).sort((x, y) => (wins[y] || 0) - (wins[x] || 0));
+    const top = order[0];
+    const restScore = wins[order[1]] || 0;
+    const tied = order.slice(1).filter((id) => (wins[id] || 0) === restScore);
+    // przy remisie o 2. miejsce wygrywa ten, kto pokonał lidera; dalej – losowo
+    const second = tied.find((id) => beat[id + ">" + top]) ?? tied[0];
+    // jeśli remis o 1. miejsce (np. dwóch z tyloma samymi wygranymi) – i tak obaj trafiają do finału
+    return [top, second];
+  }
+
   function runTournament() {
-    const key = "konkurs-postep-" + (me.name || "x");
+    const key = "konkurs-kazdy-z-kazdym-" + (me.name || "x");
     const ids = screens.map((s) => s.id);
     let st = store.get(key);
-    const valid = st && Array.isArray(st.order) && st.order.length === ids.length && st.order.every((id) => ids.includes(id))
-      && ids.includes(st.champion) && st.next >= 1 && st.next <= ids.length;
-    if (!valid) { const order = shuffle(ids); st = { order, champion: order[0], next: 1 }; store.set(key, st); }
+    const pairOk = (p) => Array.isArray(p) && p.length === 2 && p.every((id) => ids.includes(id));
+    const valid = st && Array.isArray(st.pairs) && st.pairs.length === (ids.length * (ids.length - 1)) / 2
+      && st.pairs.every(pairOk) && Number.isInteger(st.idx) && st.idx >= 0 && st.idx <= st.pairs.length
+      && st.wins && st.beat;
+    if (!valid) {
+      st = { pairs: ids.length > 2 ? makePairs(ids) : [], idx: 0, wins: {}, beat: {} };
+      store.set(key, st);
+    }
     const byId = Object.fromEntries(screens.map((s) => [s.id, s]));
     const src = (id) => urls[byId[id].file];
 
     const render = () => {
-      const total = Math.max(ids.length - 1, 1);
-      const isFinal = st.next >= ids.length - 1;
-      const done = Math.min(st.next - 1, total);
-
       if (ids.length === 1) return renderSingle();
-      const challenger = st.order[st.next];
-      // preload kolejnego
-      if (st.order[st.next + 1]) { const im = new Image(); im.src = src(st.order[st.next + 1]); }
-      const pair = Math.random() < 0.5 ? [st.champion, challenger] : [challenger, st.champion];
+      const total = st.pairs.length;
+      const isFinal = st.idx >= total;
+      let pair;
+      if (isFinal) {
+        pair = ids.length === 2 ? ids.slice() : pickFinalists(ids, st.wins, st.beat);
+        if (Math.random() < 0.5) pair.reverse();
+      } else {
+        pair = st.pairs[st.idx];
+        const nx = st.pairs[st.idx + 1];
+        if (nx) nx.forEach((id) => { const im = new Image(); im.src = src(id); });
+      }
 
       show(`
         <div class="round-head">
-          ${isFinal ? `<span class="label final">🏆 FINAŁ</span>` : `<span class="label">${st.next} / ${total}</span>`}
-          <div class="progress" aria-hidden="true"><div style="width:${(done / total) * 100}%"></div></div>
+          ${isFinal ? `<span class="label final">🏆 FINAŁ</span>` : `<span class="label">${st.idx + 1} / ${total}</span>`}
+          <div class="progress" aria-hidden="true"><div style="width:${total ? (Math.min(st.idx, total) / total) * 100 : 100}%"></div></div>
         </div>
         <div class="duel">
           ${card(pair[0], "A")}
           <div class="vs" aria-hidden="true">vs</div>
           ${card(pair[1], "B")}
         </div>`);
-      bindCards(isFinal);
+      bindCards(isFinal, pair);
     };
 
     const card = (id, letter) => `
@@ -376,7 +415,7 @@
       bindCards(true);
     };
 
-    const bindCards = (isFinal) => {
+    const bindCards = (isFinal, pair = []) => {
       let busy = false;
       view.querySelectorAll("[data-pick]").forEach((b) => {
         b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); b.click(); } };
@@ -389,7 +428,10 @@
           : await askConfirm(src(id), "Czy wybierasz tego screena?", "");
         if (!ok) { busy = false; return; } // "Nie" – zostajemy przy tej parze
         if (!isFinal) {
-          st.champion = id; st.next += 1; store.set(key, st);
+          const loser = pair.find((x) => x !== id);
+          st.wins[id] = (st.wins[id] || 0) + 1;
+          st.beat[id + ">" + loser] = true;
+          st.idx += 1; store.set(key, st);
           window.scrollTo({ top: 0, behavior: "smooth" });
           return render();
         }
