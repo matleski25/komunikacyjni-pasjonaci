@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --gold: #FFDB00;
@@ -39,11 +39,10 @@
 
   header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .brand h1 {
-    font-family: "Mountains of Christmas", cursive; font-size: clamp(34px, 6vw, 58px);
-    margin: 0; line-height: 1; color: #fff;
+    font-family: "Bebas Neue", "Nunito", sans-serif; font-weight: 400; font-size: clamp(36px, 6vw, 60px);
+    letter-spacing: .04em; margin: 0; line-height: 1; color: #fff;
     text-shadow: 0 2px 0 #8a0a1c, 0 0 24px rgba(255, 219, 0, .45);
   }
-  .brand .sub { margin-top: 6px; font-weight: 800; letter-spacing: .18em; font-size: 13px; color: var(--gold); }
   .user { display: flex; align-items: center; gap: 10px; background: var(--glass); border: 1px solid var(--line);
     padding: 6px 8px 6px 14px; border-radius: 999px; backdrop-filter: blur(8px); font-weight: 600; }
   .user[hidden] { display: none; }
@@ -138,8 +137,7 @@
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1>Konkurs screenów</h1>
-      <div class="sub">KOMUNIKACYJNI PASJONACI</div>
+      <h1>KOMUNIKACYJNI PASJONACI</h1>
     </div>
     <div class="user" id="user" hidden>
       <span id="user-name"></span>
