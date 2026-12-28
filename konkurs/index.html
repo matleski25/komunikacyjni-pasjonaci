@@ -47,6 +47,8 @@
     letter-spacing: .04em; margin: 0; line-height: 1; color: #fff;
     text-shadow: 0 2px 0 #8a0a1c, 0 0 24px rgba(255, 255, 255, .35);
   }
+  .brand h1 a { color: inherit; text-decoration: none; transition: text-shadow .2s, opacity .2s; }
+  .brand h1 a:hover, .brand h1 a:focus-visible { text-shadow: 0 0 22px rgba(255,255,255,.6); outline: none; }
   .user { display: flex; align-items: center; }
   .user[hidden] { display: none; }
 
@@ -214,7 +216,7 @@
 <div class="app">
   <header class="top">
     <div class="brand">
-      <h1>KOMUNIKACYJNI PASJONACI</h1>
+      <h1><a href="https://discord.gg/komunikacyjni-pasjonaci" target="_blank" rel="noopener" title="Dołącz do serwera na Discordzie">KOMUNIKACYJNI PASJONACI</a></h1>
     </div>
     <div class="user" id="user" hidden>
       <button class="btn btn-ghost btn-small" id="logout">Wyloguj</button>
