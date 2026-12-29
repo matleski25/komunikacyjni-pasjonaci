@@ -143,6 +143,59 @@
   .admin-row { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
   footer { text-align: center; margin-top: 34px; font-size: 12px; color: rgba(255,240,235,.6); }
 
+  /* ---------- podium ---------- */
+  body.podium-mode footer { display: none; }
+  .podium-wrap { text-align: center; margin-top: 18px; }
+  .pod-title { font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: clamp(36px, 6vw, 56px); letter-spacing: .05em;
+    margin: 0; text-shadow: 0 0 24px rgba(255,255,255,.45); animation: pop .6s ease both; }
+  .pod-sub { margin: 4px 0 0; color: var(--ink-dim); font-size: 14px; }
+  .pod-preview { background: rgba(0,0,0,.35); border: 1px dashed rgba(255,255,255,.35); border-radius: 12px; padding: 8px 12px;
+    display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; color: var(--ink-dim); }
+  .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 16px; margin: 26px auto 0; max-width: 1060px; }
+  .pod-item { display: flex; flex-direction: column; align-items: stretch; }
+  .pod-1 { order: 2; } .pod-2 { order: 1; } .pod-3 { order: 3; }
+  .pod-top { padding: 0 4px 12px; opacity: 0; animation: podDrop .8s cubic-bezier(.2,.9,.3,1.25) both; animation-delay: calc(var(--d) + .45s); }
+  .pod-shot { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #1a0206;
+    border: 3px solid rgba(255,255,255,.85); box-shadow: 0 14px 40px rgba(0,0,0,.55); }
+  .place-1 .pod-shot { border-color: #ffd65a; box-shadow: 0 0 0 2px rgba(255,214,90,.35), 0 0 46px rgba(255,205,70,.7), 0 18px 50px rgba(0,0,0,.6); }
+  .place-2 .pod-shot { border-color: #e4e9f0; box-shadow: 0 0 30px rgba(220,230,245,.45), 0 14px 40px rgba(0,0,0,.55); }
+  .place-3 .pod-shot { border-color: #d99256; box-shadow: 0 0 30px rgba(217,146,86,.45), 0 14px 40px rgba(0,0,0,.55); }
+  .pod-pic { width: 100%; height: 100%; background: center / cover no-repeat; pointer-events: none; }
+  .pod-nick { display: inline-block; margin-top: 10px; padding: 5px 14px; border-radius: 999px; font-weight: 800;
+    font-size: clamp(15px, 1.8vw, 20px); overflow-wrap: anywhere; color: #fff; background: rgba(20, 8, 0, .62);
+    border: 1px solid rgba(255,255,255,.18); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .pod-1 .pod-nick { font-size: clamp(17px, 2.2vw, 24px); }
+  .pod-pct { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .pod-pct span { font-family: "Bebas Neue", sans-serif; font-size: 28px; line-height: 1; min-width: 52px; text-align: right;
+    color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.75); }
+  .pod-bar { box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+  .pod-sub { text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+  .pod-bar { flex: 1; height: 10px; border-radius: 99px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .pod-bar > div { height: 100%; width: 0; border-radius: 99px; background: #fff; animation: podBar 1.2s ease-out both; animation-delay: calc(var(--d) + 1.1s); }
+  .place-1 .pod-bar > div { background: linear-gradient(90deg, #fff2b0, #f5c542); }
+  .place-2 .pod-bar > div { background: linear-gradient(90deg, #ffffff, #c9d2de); }
+  .place-3 .pod-bar > div { background: linear-gradient(90deg, #f6c79b, #c97a3e); }
+  .pod-step { display: grid; place-items: center; border-radius: 14px 14px 0 0; transform-origin: bottom;
+    animation: podRise .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d); }
+  .pod-step b { font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: 64px; line-height: 1; color: rgba(0,0,0,.55);
+    text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+  .place-1 .pod-step { background: linear-gradient(180deg, #ffe98a, #e2a91c); }
+  .place-2 .pod-step { background: linear-gradient(180deg, #f4f6fa, #a9b4c2); }
+  .place-3 .pod-step { background: linear-gradient(180deg, #f0b27a, #a85f2a); }
+  .pod-1 .pod-step { height: 190px; } .pod-2 .pod-step { height: 135px; } .pod-3 .pod-step { height: 95px; }
+  @keyframes podRise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes podDrop { from { opacity: 0; transform: translateY(-40px) scale(.9); } to { opacity: 1; transform: none; } }
+  @keyframes podBar { from { width: 0; } to { width: var(--w); } }
+  @media (max-width: 700px) {
+    .podium { grid-template-columns: 1fr; gap: 22px; max-width: 420px; }
+    .pod-1 { order: 1; } .pod-2 { order: 2; } .pod-3 { order: 3; }
+    .pod-step { height: 46px !important; border-radius: 0 0 14px 14px; }
+    .pod-step b { font-size: 34px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pod-top, .pod-step, .pod-bar > div, .pod-title { animation-duration: .01s !important; animation-delay: 0s !important; }
+  }
+
   /* ---------- odliczanie ---------- */
   .countdown h2 { font-family: "Bebas Neue", sans-serif; font-weight: 400; font-size: 34px; letter-spacing: .06em; }
   .cd { display: flex; justify-content: center; align-items: flex-start; gap: 10px; margin: 8px 0 22px; }
@@ -371,6 +424,8 @@
       vote: (id) => rpc("konkurs_vote", { p_screen: id }),
       results: () => rpc("konkurs_results"),
       setOpen: (open) => rpc("konkurs_set_open", { p_open: open }),
+      podium: () => rpc("konkurs_podium"),
+      setPodium: (on) => rpc("konkurs_set_podium", { p_on: on }),
       async urls(files) {
         const { data, error } = await sb.storage.from(cfg.bucket || "konkurs").createSignedUrls(files, 60 * 60);
         if (error) throw error;
@@ -409,6 +464,11 @@
     let session;
     try { session = await api.session(); } catch (e) { session = null; }
     if (location.hash.includes("access_token") || location.search.includes("code=")) history.replaceState(null, "", location.pathname);
+    // odsłonięte podium widzą wszyscy (organizator pod #wyniki nadal ma tabelę)
+    if (win && win.podium && location.hash !== "#wyniki") {
+      if (session) { $("user").hidden = false; $("logout").onclick = async () => { await api.logout(); location.reload(); }; }
+      return showPodium(false);
+    }
     if (!session) {
       if (win && win.phase === "przed") return showCountdown(win, false);
       if (win && win.phase === "po") return showEnded(true);
@@ -659,17 +719,21 @@
       const rows = await api.results();
       const all = await api.urls(rows.map((r) => r.file));
       const status = await api.status();
+      let podiumOn = false;
+      try { podiumOn = !!(await api.window()).podium; } catch (e) {}
       const total = rows.reduce((s, r) => s + Number(r.votes), 0);
       const max = Math.max(1, ...rows.map((r) => Number(r.votes)));
       show(`<section class="panel">
         <div class="admin-row">
           <h2 style="margin:0">Wyniki (widoczne tylko dla organizatorów)</h2>
           <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-small" id="podium-preview">Podgląd podium</button>
+            <button class="btn btn-ghost btn-small" id="podium-toggle">${podiumOn ? "Ukryj podium" : "Odsłoń podium wszystkim"}</button>
             <button class="btn btn-ghost btn-small" id="toggle-open">${status.open ? "Zakończ głosowanie" : "Wznów głosowanie"}</button>
             <button class="btn btn-ghost btn-small" id="back">Wróć</button>
           </div>
         </div>
-        <p style="margin-top:8px">Głosowanie: <b>${status.open ? "trwa" : "zakończone"}</b> · oddanych głosów: <b>${total}</b></p>
+        <p style="margin-top:8px">Głosowanie: <b>${status.open ? "trwa" : "zakończone"}</b> · oddanych głosów: <b>${total}</b> · podium: <b>${podiumOn ? "widoczne dla wszystkich" : "ukryte"}</b></p>
         <table class="results">
           <thead><tr><th>#</th><th>SCREEN</th><th>AUTOR</th><th class="hide-mobile"></th><th>GŁOSY</th></tr></thead>
           <tbody>${rows.map((r, i) => `<tr>
@@ -681,12 +745,52 @@
         </table>
       </section>`);
       $("back").onclick = () => { history.replaceState(null, "", location.pathname); start(); };
+      $("podium-preview").onclick = () => showPodium(true);
+      $("podium-toggle").onclick = async () => {
+        if (!podiumOn && !confirm("Odsłonić podium? Wszyscy wchodzący na stronę zobaczą 3 zwycięskie screeny z nickami autorów.")) return;
+        await api.setPodium(!podiumOn); showResults();
+      };
       $("toggle-open").onclick = async () => {
         const close = status.open;
         if (close && !confirm("Zakończyć głosowanie? Nikt nie będzie mógł już głosować.")) return;
         await api.setOpen(!close); showResults();
       };
     } catch (e) { message("Nie udało się wczytać wyników", esc(errText(e)), `<button class="btn btn-gold" onclick="location.reload()">Wróć</button>`); }
+  }
+
+  // ------------------------------------------------------------ podium
+  async function showPodium(preview) {
+    loading("Wczytywanie wyników…");
+    let rows, links;
+    try {
+      rows = await api.podium();
+      links = rows.length ? await api.urls(rows.map((r) => r.file)) : {};
+    } catch (e) { return message("Nie udało się wczytać wyników", esc(errText(e)), retryBtn()); }
+    if (!rows.length) return message("Wyniki konkursu", "Brak oddanych głosów.");
+    document.body.classList.add("podium-mode");
+    const medal = { 1: "🥇", 2: "🥈", 3: "🥉" };
+    // kolejność na podium: 2 – 1 – 3 (na telefonie 1 – 2 – 3)
+    const slots = [rows[1], rows[0], rows[2]].map((r, i) => r ? { ...r, slot: [2, 1, 3][i] } : null).filter(Boolean);
+    const item = (r) => {
+      const pl = Math.min(3, Math.max(1, Number(r.place)));
+      return `<div class="pod-item pod-${r.slot} place-${pl}" style="--d:${({ 3: 0.2, 2: 0.7, 1: 1.3 })[r.slot]}s">
+        <div class="pod-top">
+          <div class="pod-shot"><div class="pod-pic" role="img" aria-label="Screen z ${pl}. miejsca" style="background-image:${esc(bg(links[r.file]))}"></div></div>
+          <div class="pod-nick">${medal[pl]} ${esc(r.author)}</div>
+          <div class="pod-pct"><div class="pod-bar"><div style="--w:${Math.max(0, Math.min(100, Number(r.percent)))}%"></div></div>
+            <span>${Number(r.percent)}%</span></div>
+        </div>
+        <div class="pod-step"><b>${pl}</b></div>
+      </div>`;
+    };
+    show(`<section class="podium-wrap">
+      ${preview ? `<p class="pod-preview">Podgląd – inni zobaczą podium dopiero po odsłonięciu. <button class="btn btn-ghost btn-small" id="pod-back">Wróć do wyników</button></p>` : ""}
+      <h2 class="pod-title">🏆 Zwycięzcy konkursu</h2>
+      <p class="pod-sub">Procent wszystkich oddanych głosów</p>
+      <div class="podium">${slots.map(item).join("")}</div>
+    </section>`);
+    if (preview) $("pod-back").onclick = () => { document.body.classList.remove("podium-mode"); showResults(); };
+    setTimeout(() => { enterFinal(); }, 1900);
   }
 
   window.addEventListener("hashchange", () => { if (location.hash === "#wyniki") start(); });

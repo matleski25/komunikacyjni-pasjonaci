@@ -74,3 +74,13 @@ select voter_name, s.file, s.author, created_at from public.konkurs_votes v
 -- wyzeruj głosy (np. po testach)
 delete from public.konkurs_votes;
 ```
+
+## Podium (ogłoszenie zwycięzców)
+
+Po zakończeniu głosowania zaloguj się i wejdź na `…/komunikacyjni-pasjonaci/#wyniki`:
+- **Podgląd podium** – zobaczysz, jak wygląda (tylko Ty),
+- **Odsłoń podium wszystkim** – od tej chwili każdy wchodzący na stronę (także bez logowania)
+  widzi 3 zwycięskie screeny z nickami autorów i procentem głosów (bez liczby głosów).
+
+To samo w SQL: `update public.konkurs_settings set podium = true;` (ukrycie: `false`).
+

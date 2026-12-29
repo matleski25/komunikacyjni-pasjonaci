@@ -29,6 +29,8 @@ insert into public.konkurs_settings (id) values (1) on conflict do nothing;
 -- Zmiana terminu: update public.konkurs_settings set starts_at = '…', ends_at = '…';
 alter table public.konkurs_settings add column if not exists starts_at timestamptz;
 alter table public.konkurs_settings add column if not exists ends_at   timestamptz;
+-- czy podium (TOP 3) jest już odsłonięte dla wszystkich
+alter table public.konkurs_settings add column if not exists podium boolean not null default false;
 update public.konkurs_settings set
   starts_at = coalesce(starts_at, timestamptz '2026-12-28 00:00:00 Europe/Warsaw'),
   ends_at   = coalesce(ends_at,   timestamptz '2026-12-29 00:00:00 Europe/Warsaw')
@@ -79,7 +81,7 @@ $$;
 create or replace function public.konkurs_window()
 returns json language sql stable security definer set search_path = public as $$
   select json_build_object('starts_at', s.starts_at, 'ends_at', s.ends_at,
-                           'now', now(), 'phase', public.konkurs_phase())
+                           'now', now(), 'phase', public.konkurs_phase(), 'podium', s.podium)
   from public.konkurs_settings s where s.id = 1
 $$;
 
@@ -138,6 +140,62 @@ begin
   return json_build_object('ok', true);
 end $$;
 
+-- ---------------------------------------------------------------- podium
+
+-- Podium (TOP 3) pokazuje się wszystkim dopiero, gdy organizator je odsłoni
+-- (przycisk na stronie #wyniki albo: update public.konkurs_settings set podium = true;).
+
+create or replace function public.konkurs_podium_on()
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select podium from public.konkurs_settings where id = 1), false)
+$$;
+
+-- TOP 3 z autorami i procentem głosów (bez liczby głosów).
+-- Widoczne dla wszystkich po odsłonięciu, dla organizatorów zawsze (podgląd).
+create or replace function public.konkurs_podium()
+returns table (place int, file text, author text, percent int)
+language plpgsql stable security definer set search_path = public as $$
+declare total bigint;
+begin
+  if not (public.konkurs_podium_on() or public.konkurs_is_admin()) then
+    raise exception 'Podium nie jest jeszcze odsłonięte';
+  end if;
+  select count(*) into total from public.konkurs_votes;
+  return query
+    select r.place::int, r.file, r.author,
+           (case when total = 0 then 0 else round(100.0 * r.votes / total) end)::int
+    from (
+      select s.file, s.author, count(v.voter_id) as votes,
+             rank() over (order by count(v.voter_id) desc) as place, s.id
+      from public.konkurs_screens s left join public.konkurs_votes v on v.screen_id = s.id
+      group by s.id
+    ) r
+    where r.votes > 0
+    order by r.votes desc, r.id
+    limit 3;
+end $$;
+
+-- Pliki screenów z podium (do podglądu także bez logowania).
+create or replace function public.konkurs_podium_files()
+returns text[] language sql stable security definer set search_path = public as $$
+  select case when public.konkurs_podium_on()
+    then coalesce(array(select p.file from public.konkurs_podium() p), '{}') else '{}' end
+$$;
+
+create or replace function public.konkurs_set_podium(p_on boolean)
+returns json language plpgsql security definer set search_path = public as $$
+begin
+  if not public.konkurs_is_admin() then raise exception 'Tylko organizatorzy'; end if;
+  update public.konkurs_settings set podium = p_on where id = 1;
+  return json_build_object('podium', p_on);
+end $$;
+
+revoke all on function public.konkurs_podium_on(), public.konkurs_podium(), public.konkurs_podium_files(),
+  public.konkurs_set_podium(boolean) from public;
+grant execute on function public.konkurs_podium_on(), public.konkurs_podium(), public.konkurs_podium_files()
+  to anon, authenticated;
+grant execute on function public.konkurs_set_podium(boolean) to authenticated;
+
 -- Wyniki – tylko dla adminów (z autorami).
 create or replace function public.konkurs_results()
 returns table (id int, file text, author text, votes bigint)
@@ -186,3 +244,8 @@ insert into storage.buckets (id, name, public) values ('konkurs', 'konkurs', fal
 drop policy if exists "konkurs: zalogowani oglądają" on storage.objects;
 create policy "konkurs: zalogowani oglądają" on storage.objects
   for select to authenticated using (bucket_id = 'konkurs' and public.konkurs_screens_visible());
+
+-- Screeny z odsłoniętego podium widzi każdy (także bez logowania).
+drop policy if exists "konkurs: podium dla wszystkich" on storage.objects;
+create policy "konkurs: podium dla wszystkich" on storage.objects
+  for select to anon, authenticated using (bucket_id = 'konkurs' and name = any (public.konkurs_podium_files()));
